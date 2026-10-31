@@ -1,0 +1,34 @@
+import { ArrowUpRight, Clock3, Trophy } from "lucide-react";
+
+export default function DailyChallenge() {
+  return (
+    <section className="daily-card" id="daily">
+      <div className="daily-content">
+        <span className="badge">✦ DAILY CHALLENGE</span>
+
+        <h2>Your daily dose of brain training.</h2>
+
+        <p>
+          One puzzle. A fresh start. Make today count.
+        </p>
+
+        <div className="challenge-info">
+          {/* <span><Clock3 size={16} /> 10–15 min</span> */}
+          <span><Trophy size={20} /> Medium</span>
+        </div>
+
+        <button className="play-button">
+          Play Today's Puzzle <ArrowUpRight size={18} />
+        </button>
+      </div>
+
+      <div className="sudoku-decoration">
+        <div className="mini-grid">
+          {Array.from({ length: 9 }).map((_, i) => (
+            <div key={i}>{[5, 2, 8, 1, 9, 4, 7, 3, 6][i]}</div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
