@@ -1,4 +1,5 @@
 import { ArrowUpRight, Clock3, Trophy } from "lucide-react";
+import Link from "next/link";
 
 export default function DailyChallenge() {
   return (
@@ -17,9 +18,9 @@ export default function DailyChallenge() {
           <span><Trophy size={20} /> Medium</span>
         </div>
 
-        <button className="play-button">
+        <Link href= "/game" className="play-button">
           Play Today's Puzzle <ArrowUpRight size={18} />
-        </button>
+        </Link>
       </div>
 
       <div className="sudoku-decoration">

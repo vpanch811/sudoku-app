@@ -639,7 +639,7 @@ button {
 }
 
 .weekly-day-name {
-  font-color: black;
+  color: black;
   /* bold: true; */
   /* color: var(--muted); */
   font-size: 12px;
@@ -697,4 +697,285 @@ button {
   .boards-label {
     font-size: 9px;
   }
+}
+
+/* GAME PAGE */
+
+.game-page {
+  min-height: 100vh;
+  background: var(--background);
+  padding: 45px 20px;
+}
+
+.game-container {
+  max-width: 1050px;
+  margin: auto;
+  text-align: center;
+
+  display: grid;
+
+  grid-template-columns: minmax(0, 560px) minmax(320px, 420px);
+
+  grid-template-areas:
+    "board header"
+    "board info"
+    "board numbers"
+    "board controls";
+
+  gap: 20px 55px;
+
+  align-items: center;
+  justify-content: center;
+}
+
+.game-header span {
+  color: var(--sage);
+  font-size: 11px;
+  letter-spacing: 2px;
+  font-weight: 700;
+}
+
+.game-header h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: 34px;
+  margin: 12px 0;
+}
+
+.game-header p {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.game-info {
+  display: flex;
+  justify-content: space-around;
+  background: white;
+  border-radius: 16px;
+  padding: 18px;
+  margin: 30px 0;
+  box-shadow: 4px 4px 12px #e4e2db;
+}
+
+.game-info div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.game-info span {
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--muted);
+}
+
+.game-info strong {
+  font-size: 15px;
+}
+
+/* SUDOKU BOARD */
+
+.sudoku-board {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  aspect-ratio: 1;
+  background: white;
+  border: 2px solid #82977a;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 5px 5px 15px #e4e2db;
+}
+
+.sudoku-cell {
+  aspect-ratio: 1;
+  background: white;
+  border: 0.5px solid #e3e6dd;
+  color: var(--sage);
+  font-size: clamp(14px, 3vw, 22px);
+  display: grid;
+  place-items: center;
+}
+
+.fixed-cell {
+  color: var(--dark);
+  font-weight: 700;
+  background: #fafaf6;
+}
+
+.selected-cell {
+  background: #dce6d6;
+}
+
+.same-number {
+  background: #edf1e9;
+}
+
+.bottom-border {
+  border-bottom: 2px solid var(--sage);
+}
+
+.right-border {
+  border-right: 2px solid var(--sage);
+}
+
+.cell-notes {
+  font-size: 10px;
+}
+
+/* NUMBER PAD */
+
+.number-pad {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 8px;
+  margin-top: 25px;
+}
+
+.number-pad button {
+  aspect-ratio: 1;
+  border-radius: 12px;
+  background: white;
+  color: var(--sage);
+  font-size: 20px;
+  box-shadow: 3px 3px 8px #e4e2db;
+}
+
+.number-pad button:hover {
+  background: #e7edde;
+}
+
+/* GAME CONTROLS */
+
+.game-controls {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.game-controls button {
+  padding: 12px 25px;
+  border-radius: 12px;
+  background: white;
+  color: var(--dark);
+}
+
+.game-controls .active-control {
+  background: var(--sage);
+  color: white;
+}
+
+@media (max-width: 700px) {
+
+  .game-container {
+    display: flex;
+    flex-direction: column;
+
+    max-width: 520px;
+    gap: 0;
+  }
+
+  .game-header {
+    width: 100%;
+  }
+
+  .game-info {
+    width: 100%;
+    margin: 30px 0;
+  }
+
+  .sudoku-board {
+    width: 100%;
+  }
+
+  .number-pad {
+    width: 100%;
+    margin-top: 20px;
+  }
+
+  .game-controls {
+    width: 100%;
+    margin-top: 15px;
+  }
+
+  .game-page {
+    padding: 25px 12px;
+  }
+
+  .game-header h1 {
+    font-size: 28px;
+  }
+
+  .number-pad {
+    gap: 4px;
+  }
+
+  .number-pad button {
+    font-size: 16px;
+    border-radius: 8px;
+  }
+}
+
+.play-button {
+  text-decoration: none;
+}
+
+/* DESKTOP GAME LAYOUT */
+
+.game-header {
+  grid-area: header;
+}
+
+.game-info {
+  grid-area: info;
+  margin: 0;
+}
+
+.sudoku-board {
+  grid-area: board;
+  width: 100%;
+}
+
+.number-pad {
+  grid-area: numbers;
+  margin-top: 0;
+}
+
+.game-controls {
+  grid-area: controls;
+  margin-top: 0;
+}
+
+/* INCORRECT NUMBER */
+
+.wrong-cell {
+  background: #f8e3df !important;
+  color: #c45f53 !important;
+}
+
+/* DISABLED CONTROLS */
+
+.number-pad button:disabled,
+.game-controls button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* GAME OVER */
+
+.game-over-message {
+  margin-top: 25px;
+  padding: 25px;
+  background: #f8e3df;
+  border-radius: 16px;
+  color: #9f5148;
+}
+
+.game-over-message h2 {
+  font-family: 'Playfair Display', serif;
+  margin-bottom: 8px;
+}
+
+.game-over-message p {
+  font-size: 13px;
+  margin-top: 5px;
 }
