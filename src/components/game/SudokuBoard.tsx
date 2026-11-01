@@ -1,8 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import {
+  generateSudoku,
+  type Difficulty,
+  type SudokuGrid,
+} from "./sudokuGenerator";
 
-const initialBoard = [
+const fallbackPuzzle = [
   [5, 3, 0, 0, 7, 0, 0, 0, 0],
   [6, 0, 0, 1, 9, 5, 0, 0, 0],
   [0, 9, 8, 0, 0, 0, 0, 6, 0],
@@ -14,7 +19,7 @@ const initialBoard = [
   [0, 0, 0, 0, 8, 0, 0, 7, 9],
 ];
 
-const solution = [
+const fallbackSolution = [
   [5, 3, 4, 6, 7, 8, 9, 1, 2],
   [6, 7, 2, 1, 9, 5, 3, 4, 8],
   [1, 9, 8, 3, 4, 2, 5, 6, 7],
@@ -26,16 +31,21 @@ const solution = [
   [3, 4, 5, 2, 8, 6, 1, 7, 9],
 ];
 
-type GameSnapshot = {
-  board: number[][];
-  notes: Record<string, number[]>;
-  mistakes: number;
-  wrongCells: string[];
-};
-
 export default function SudokuBoard() {
-  const [board, setBoard] = useState(
-    initialBoard.map((row) => [...row])
+  // Generate the first puzzle
+  const [difficulty, setDifficulty] =
+    useState<Difficulty>("Medium");
+
+  const [initialPuzzle, setInitialPuzzle] = useState<SudokuGrid>(
+    fallbackPuzzle.map((row) => [...row])
+  );
+
+  const [solution, setSolution] = useState<SudokuGrid>(
+    fallbackSolution.map((row) => [...row])
+  );
+
+  const [board, setBoard] = useState<SudokuGrid>(
+    initialPuzzle.map((row) => [...row])
   );
 
   const [selectedCell, setSelectedCell] = useState<{
@@ -49,18 +59,36 @@ export default function SudokuBoard() {
   const [seconds, setSeconds] = useState(0);
   const [gameOver, setGameOver] = useState(false);
   const [wrongCells, setWrongCells] = useState<string[]>([]);
-  const [history, setHistory] = useState<GameSnapshot[]>([]);
+  const [isWon, setIsWon] = useState(false);
+  const [hintsUsed, setHintsUsed] = useState(0);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const hintsRemaining = 2 - hintsUsed;
 
+  useEffect(() => {
+  const generated = generateSudoku("Medium");
+
+  setInitialPuzzle(
+    generated.puzzle.map((row) => [...row])
+  );
+
+  setSolution(
+    generated.solution.map((row) => [...row])
+  );
+
+  setBoard(
+    generated.puzzle.map((row) => [...row])
+  );
+}, []);
   // TIMER
   useEffect(() => {
-    if (gameOver) return;
+    if (gameOver || isWon) return;
 
     const interval = setInterval(() => {
       setSeconds((prev) => prev + 1);
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [gameOver]);
+  }, [gameOver, isWon]);
 
   // FORMAT TIME
   function formatTime() {
@@ -72,38 +100,103 @@ export default function SudokuBoard() {
     ).padStart(2, "0")}`;
   }
 
-  // SAVE HISTORY
-  function saveHistory() {
-    setHistory((prev) => [
-      ...prev,
-      {
-        board: board.map((row) => [...row]),
-        notes: { ...notes },
-        mistakes,
-        wrongCells: [...wrongCells],
-      },
-    ]);
+  // RESET GAME PROGRESS
+  function resetProgress(newPuzzle: SudokuGrid) {
+    setBoard(newPuzzle.map((row) => [...row]));
+    setSelectedCell(null);
+    setNotesMode(false);
+    setNotes({});
+    setMistakes(0);
+    setSeconds(0);
+    setGameOver(false);
+    setWrongCells([]);
+    setIsWon(false);
+    setHintsUsed(0);
+  }
+
+  // RESTART CURRENT PUZZLE
+  function restartGame() {
+    resetProgress(initialPuzzle);
+  }
+
+  // GENERATE NEW PUZZLE
+  function newPuzzle() {
+    const generated = generateSudoku(difficulty);
+
+    setInitialPuzzle(
+      generated.puzzle.map((row) => [...row])
+    );
+
+    setSolution(
+      generated.solution.map((row) => [...row])
+    );
+
+    resetProgress(generated.puzzle);
+  }
+
+  // CHANGE DIFFICULTY
+  function changeDifficulty(value: Difficulty) {
+    setDifficulty(value);
+
+    const generated = generateSudoku(value);
+
+    setInitialPuzzle(
+      generated.puzzle.map((row) => [...row])
+    );
+
+    setSolution(
+      generated.solution.map((row) => [...row])
+    );
+
+    resetProgress(generated.puzzle);
+  }
+
+  // CHECK IF DIGIT IS COMPLETED
+  function isDigitCompleted(digit: number) {
+    let count = 0;
+
+    for (let row = 0; row < 9; row++) {
+      for (let col = 0; col < 9; col++) {
+        if (
+          board[row][col] === digit &&
+          solution[row][col] === digit
+        ) {
+          count++;
+        }
+      }
+    }
+
+    return count === 9;
+  }
+
+  // CHECK VICTORY
+  function checkVictory(updatedBoard: SudokuGrid) {
+    const completed = updatedBoard.every((row, rowIndex) =>
+      row.every(
+        (cell, colIndex) =>
+          cell !== 0 &&
+          cell === solution[rowIndex][colIndex]
+      )
+    );
+
+    if (completed) {
+      setIsWon(true);
+    }
   }
 
   // ENTER NUMBER
   function enterNumber(number: number) {
-    if (!selectedCell || gameOver) return;
+    if (!selectedCell || gameOver || isWon) return;
 
     const { row, col } = selectedCell;
 
-    if (initialBoard[row][col] !== 0) return;
+    if (initialPuzzle[row][col] !== 0) return;
 
     const key = `${row}-${col}`;
 
     // NOTES MODE
     if (notesMode) {
       const existingNotes = notes[key] || [];
-
-      if (existingNotes.includes(number)) {
-        if (existingNotes.length === 0) return;
-      }
-
-      saveHistory();
 
       setNotes((prev) => ({
         ...prev,
@@ -117,8 +210,6 @@ export default function SudokuBoard() {
 
     if (board[row][col] === number) return;
 
-    saveHistory();
-
     const updatedBoard = board.map((r) => [...r]);
     updatedBoard[row][col] = number;
 
@@ -129,7 +220,6 @@ export default function SudokuBoard() {
       [key]: [],
     }));
 
-    // CHECK ANSWER
     if (number !== solution[row][col]) {
       setWrongCells((prev) =>
         prev.includes(key) ? prev : [...prev, key]
@@ -146,21 +236,21 @@ export default function SudokuBoard() {
         prev.filter((cell) => cell !== key)
       );
     }
+
+    checkVictory(updatedBoard);
   }
 
   // ERASE NUMBER
   function eraseNumber() {
-    if (!selectedCell || gameOver) return;
+    if (!selectedCell || gameOver || isWon) return;
 
     const { row, col } = selectedCell;
 
-    if (initialBoard[row][col] !== 0) return;
+    if (initialPuzzle[row][col] !== 0) return;
 
     const key = `${row}-${col}`;
 
-    if (board[row][col] === 0 && !(notes[key]?.length)) return;
-
-    saveHistory();
+    if (board[row][col] === 0 && !notes[key]?.length) return;
 
     const updatedBoard = board.map((r) => [...r]);
     updatedBoard[row][col] = 0;
@@ -177,17 +267,17 @@ export default function SudokuBoard() {
     );
   }
 
-  // HINT
+  // GIVE HINT
   function giveHint() {
-    if (!selectedCell || gameOver) return;
+    if (!selectedCell || gameOver || isWon || hintsUsed >= 2) {
+      return;
+    }
 
     const { row, col } = selectedCell;
 
-    if (initialBoard[row][col] !== 0) return;
+    if (initialPuzzle[row][col] !== 0) return;
 
     if (board[row][col] === solution[row][col]) return;
-
-    saveHistory();
 
     const key = `${row}-${col}`;
 
@@ -204,25 +294,49 @@ export default function SudokuBoard() {
     setWrongCells((prev) =>
       prev.filter((cell) => cell !== key)
     );
+
+    setHintsUsed((prev) => prev + 1);
+
+    checkVictory(updatedBoard);
   }
 
-  // GAME SCREEN
   return (
     <div className="game-container">
+
       {/* HEADER */}
       <div className="game-header">
         <span>CLASSIC SUDOKU</span>
-
         <h1>Find your focus.</h1>
-
         <p>Take your time. One cell at a time.</p>
       </div>
 
       {/* GAME INFORMATION */}
       <div className="game-info">
-        <div>
-          <span>DIFFICULTY</span>
-          <strong>Medium</strong>
+        <div className="difficulty-dropdown">
+        <button
+            className={`difficulty-trigger ${dropdownOpen ? "dropdown-active" : ""}`}
+            onClick={() => setDropdownOpen(!dropdownOpen)}
+        >
+            {difficulty}
+            <span className={dropdownOpen ? "arrow-up" : ""}>⌄</span>
+        </button>
+
+        {dropdownOpen && (
+            <div className="difficulty-options">
+            {(["Easy", "Medium", "Hard"] as Difficulty[]).map((level) => (
+                <button
+                key={level}
+                className={difficulty === level ? "selected-difficulty" : ""}
+                onClick={() => {
+                    changeDifficulty(level);
+                    setDropdownOpen(false);
+                }}
+                >
+                {level}
+                </button>
+            ))}
+            </div>
+        )}
         </div>
 
         <div>
@@ -247,7 +361,7 @@ export default function SudokuBoard() {
               selectedCell?.col === colIndex;
 
             const isFixed =
-              initialBoard[rowIndex][colIndex] !== 0;
+              initialPuzzle[rowIndex][colIndex] !== 0;
 
             const isWrong = wrongCells.includes(key);
 
@@ -258,6 +372,9 @@ export default function SudokuBoard() {
 
             const cellNotes = notes[key] || [];
 
+            const isDigitComplete =
+              cell !== 0 && isDigitCompleted(cell);
+
             return (
               <button
                 key={key}
@@ -267,6 +384,7 @@ export default function SudokuBoard() {
                   ${isSelected ? "selected-cell" : ""}
                   ${isSameNumber ? "same-number" : ""}
                   ${isWrong ? "wrong-cell" : ""}
+                  ${isDigitComplete ? "completed-digit" : ""}
                   ${
                     rowIndex % 3 === 2 && rowIndex !== 8
                       ? "bottom-border"
@@ -303,11 +421,13 @@ export default function SudokuBoard() {
                       pointerEvents: "none",
                     }}
                   >
-                    {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((number) => (
-                      <span key={number}>
-                        {cellNotes.includes(number) ? number : ""}
-                      </span>
-                    ))}
+                    {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(
+                      (number) => (
+                        <span key={number}>
+                          {cellNotes.includes(number) ? number : ""}
+                        </span>
+                      )
+                    )}
                   </span>
                 )}
               </button>
@@ -318,46 +438,91 @@ export default function SudokuBoard() {
 
       {/* NUMBER PAD */}
       <div className="number-pad">
-        {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((number) => (
-          <button
-            key={number}
-            onClick={() => enterNumber(number)}
-            disabled={gameOver}
-          >
-            {number}
-          </button>
-        ))}
+        {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((number) => {
+          const completed = isDigitCompleted(number);
+
+          return (
+            <button
+              key={number}
+              className={completed ? "completed-number" : ""}
+              onClick={() => enterNumber(number)}
+              disabled={gameOver || isWon || completed}
+            >
+              {number}
+            </button>
+          );
+        })}
       </div>
 
       {/* GAME CONTROLS */}
       <div className="game-controls">
+
         <button
           className={notesMode ? "active-control" : ""}
           onClick={() => setNotesMode(!notesMode)}
-          disabled={gameOver}
+          disabled={gameOver || isWon}
         >
           Notes
         </button>
 
-        <button onClick={eraseNumber} disabled={gameOver}>
+        <button
+          className="restart-button"
+          onClick={eraseNumber}
+          disabled={gameOver || isWon}
+        >
           Erase
         </button>
 
-        <button onClick={giveHint} disabled={gameOver}>
-          💡 Hint
+        <button
+            className="hint-button"
+            onClick={giveHint}
+            disabled={gameOver || isWon || hintsRemaining === 0}
+        >
+            💡 Hint ({hintsRemaining} left)
         </button>
+
+        <button
+          className="restart-button"
+          onClick={restartGame}
+        >
+          ↻ Restart
+        </button>
+
+        <button
+          className="restart-button"
+          onClick={newPuzzle}
+        >
+          + New Puzzle
+        </button>
+
       </div>
 
       {/* GAME OVER */}
       {gameOver && (
         <div className="game-over-message">
           <h2>Game Over</h2>
-
           <p>You've reached your 3-mistake limit.</p>
-
           <p>Time played: {formatTime()}</p>
+          <button onClick={restartGame}>Try Again</button>
         </div>
       )}
+
+      {/* VICTORY SCREEN */}
+      {isWon && (
+        <div className="victory-message">
+          <div className="victory-icon">✦</div>
+          <h2>Puzzle Complete!</h2>
+          <p>Beautifully done. Every number found its place.</p>
+
+          <div className="victory-time">
+            <span>YOUR COMPLETION TIME</span>
+            <strong>{formatTime()}</strong>
+          </div>
+
+          <button onClick={newPuzzle}>Play Another Puzzle</button>
+        </div>
+      )}
+
     </div>
   );
 }
