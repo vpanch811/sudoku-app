@@ -31,6 +31,15 @@ const fallbackSolution = [
   [3, 4, 5, 2, 8, 6, 1, 7, 9],
 ];
 
+type GameStats = {
+  gamesPlayed: number;
+  puzzlesCompleted: number;
+  bestTime: number | null;
+  totalTime: number;
+  totalMistakes: number;
+  currentStreak: number;
+};
+
 export default function SudokuBoard() {
   // Generate the first puzzle
   const [difficulty, setDifficulty] =
@@ -63,6 +72,23 @@ export default function SudokuBoard() {
   const [hintsUsed, setHintsUsed] = useState(0);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const hintsRemaining = 2 - hintsUsed;
+
+  const [stats, setStats] = useState<GameStats>({
+    gamesPlayed: 0,
+    puzzlesCompleted: 0,
+    bestTime: null,
+    totalTime: 0,
+    totalMistakes: 0,
+    currentStreak: 0,
+  });
+
+  useEffect(() => {
+    const savedStats = localStorage.getItem("sudokuStats");
+
+    if (savedStats) {
+      setStats(JSON.parse(savedStats));
+    }
+  }, []);
 
   useEffect(() => {
   const generated = generateSudoku("Medium");
@@ -100,6 +126,11 @@ export default function SudokuBoard() {
     ).padStart(2, "0")}`;
   }
 
+  function saveStats(updatedStats: GameStats) {
+    setStats(updatedStats);
+    localStorage.setItem("sudokuStats", JSON.stringify(updatedStats));
+  }
+
   // RESET GAME PROGRESS
   function resetProgress(newPuzzle: SudokuGrid) {
     setBoard(newPuzzle.map((row) => [...row]));
@@ -132,6 +163,12 @@ export default function SudokuBoard() {
     );
 
     resetProgress(generated.puzzle);
+    const updatedStats = {
+      ...stats,
+      gamesPlayed: stats.gamesPlayed + 1,
+    };
+
+    saveStats(updatedStats);
   }
 
   // CHANGE DIFFICULTY
@@ -149,6 +186,12 @@ export default function SudokuBoard() {
     );
 
     resetProgress(generated.puzzle);
+    const updatedStats = {
+      ...stats,
+      gamesPlayed: stats.gamesPlayed + 1,
+    };
+
+    saveStats(updatedStats);
   }
 
   // CHECK IF DIGIT IS COMPLETED
@@ -169,8 +212,10 @@ export default function SudokuBoard() {
     return count === 9;
   }
 
-  // CHECK VICTORY
+// CHECK VICTORY
   function checkVictory(updatedBoard: SudokuGrid) {
+    if (gameOver || mistakes >= 3) return;
+
     const completed = updatedBoard.every((row, rowIndex) =>
       row.every(
         (cell, colIndex) =>
@@ -181,6 +226,21 @@ export default function SudokuBoard() {
 
     if (completed) {
       setIsWon(true);
+
+      const updatedStats: GameStats = {
+        ...stats,
+        gamesPlayed: stats.gamesPlayed + 1,
+        puzzlesCompleted: stats.puzzlesCompleted + 1,
+        bestTime:
+          stats.bestTime === null
+            ? seconds
+            : Math.min(stats.bestTime, seconds),
+        totalTime: stats.totalTime + seconds,
+        totalMistakes: stats.totalMistakes + mistakes,
+        currentStreak: stats.currentStreak + 1,
+      };
+
+      saveStats(updatedStats);
     }
   }
 
@@ -235,9 +295,8 @@ export default function SudokuBoard() {
       setWrongCells((prev) =>
         prev.filter((cell) => cell !== key)
       );
+      checkVictory(updatedBoard);
     }
-
-    checkVictory(updatedBoard);
   }
 
   // ERASE NUMBER

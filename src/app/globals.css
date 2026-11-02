@@ -1066,13 +1066,7 @@ button {
   background-color: #dce6d8;
   transform: translateY(-2px);
 }
-
-.game-controls button.hint-button.hint-used:hover:not(:disabled) {
-  /* background: #dce8d8; */
-}
-
 /* CUSTOM DIFFICULTY DROPDOWN */
-
 .difficulty-dropdown {
   position: relative;
   width: 155px;
