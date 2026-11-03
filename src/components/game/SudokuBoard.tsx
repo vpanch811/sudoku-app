@@ -39,6 +39,13 @@ type GameStats = {
   totalMistakes: number;
   currentStreak: number;
 };
+type SavedGame = {
+  board: SudokuGrid;
+  notes: number[][][];
+  seconds: number;
+  mistakes: number;
+  difficulty: string;
+};
 
 export default function SudokuBoard() {
   // Generate the first puzzle
@@ -81,7 +88,36 @@ export default function SudokuBoard() {
     totalMistakes: 0,
     currentStreak: 0,
   });
+  useEffect(() => {
+    const savedGame = localStorage.getItem("sudokuCurrentGame");
+    if (savedGame) {
+      const parsedGame: SavedGame = JSON.parse(savedGame);
 
+      setBoard(parsedGame.board);
+      setNotes(parsedGame.notes);
+      setSeconds(parsedGame.seconds);
+      setMistakes(parsedGame.mistakes);
+      setDifficulty(parsedGame.difficulty as Difficulty);
+    }
+  }, []);
+  useEffect(() => {
+    const savedGame: SavedGame = {
+      board,
+      notes,
+      seconds,
+      mistakes,
+      difficulty,
+    };
+
+    localStorage.setItem(
+      "sudokuCurrentGame",
+      JSON.stringify(savedGame)
+    );
+  }, [board, notes, seconds, mistakes, difficulty]);
+  const averageTime =
+    stats.puzzlesCompleted > 0
+      ? Math.floor(stats.totalTime / stats.puzzlesCompleted)
+      : 0;
   useEffect(() => {
     const savedStats = localStorage.getItem("sudokuStats");
 
@@ -104,6 +140,17 @@ export default function SudokuBoard() {
   setBoard(
     generated.puzzle.map((row) => [...row])
   );
+
+  setStats((prev) => {
+    const updatedStats = {
+      ...prev,
+      gamesPlayed: prev.gamesPlayed + 1,
+    };
+
+    localStorage.setItem("sudokuStats", JSON.stringify(updatedStats));
+
+    return updatedStats;
+  });
 }, []);
   // TIMER
   useEffect(() => {
@@ -229,14 +276,12 @@ export default function SudokuBoard() {
 
       const updatedStats: GameStats = {
         ...stats,
-        gamesPlayed: stats.gamesPlayed + 1,
         puzzlesCompleted: stats.puzzlesCompleted + 1,
         bestTime:
           stats.bestTime === null
             ? seconds
             : Math.min(stats.bestTime, seconds),
         totalTime: stats.totalTime + seconds,
-        totalMistakes: stats.totalMistakes + mistakes,
         currentStreak: stats.currentStreak + 1,
       };
 
@@ -287,6 +332,10 @@ export default function SudokuBoard() {
 
       const updatedMistakes = mistakes + 1;
       setMistakes(updatedMistakes);
+      saveStats({
+        ...stats,
+        totalMistakes: stats.totalMistakes + 1,
+      });
 
       if (updatedMistakes >= 3) {
         setGameOver(true);
@@ -406,6 +455,66 @@ export default function SudokuBoard() {
         <div>
           <span>TIME</span>
           <strong>{formatTime()}</strong>
+        </div>
+      </div>
+
+      {/* GAME STATISTICS */}
+      <div className="game-statistics">
+        <h2>Your Statistics</h2>
+        <button
+          className="reset-stats-button"
+          onClick={() => {
+            const emptyStats: GameStats = {
+              gamesPlayed: 0,
+              puzzlesCompleted: 0,
+              bestTime: null,
+              totalTime: 0,
+              totalMistakes: 0,
+              currentStreak: 0,
+            };
+
+            saveStats(emptyStats);
+          }}
+        >
+          Reset Statistics
+        </button>
+        <div className="stats-grid">
+          <div className="stat-card">
+            <span>Games Played</span>
+            <strong>{stats.gamesPlayed}</strong>
+          </div>
+
+          <div className="stat-card">
+            <span>Puzzles Completed</span>
+            <strong>{stats.puzzlesCompleted}</strong>
+          </div>
+
+          <div className="stat-card">
+            <span>Best Time</span>
+            <strong>
+              {stats.bestTime !== null
+                ? `${Math.floor(stats.bestTime / 60)}:${String(stats.bestTime % 60).padStart(2, "0")}`
+                : "--:--"}
+            </strong>
+          </div>
+
+          <div className="stat-card">
+            <span>Average Time</span>
+            <strong>
+              {Math.floor(averageTime / 60)}:
+              {String(averageTime % 60).padStart(2, "0")}
+            </strong>
+          </div>
+
+          <div className="stat-card">
+            <span>Total Mistakes</span>
+            <strong>{stats.totalMistakes}</strong>
+          </div>
+
+          <div className="stat-card">
+            <span>Current Streak</span>
+            <strong>{stats.currentStreak}</strong>
+          </div>
         </div>
       </div>
 
