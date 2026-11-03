@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   generateSudoku,
   type Difficulty,
@@ -47,13 +47,18 @@ type SavedGame = {
   seconds: number;
   mistakes: number;
   difficulty: Difficulty;
+  gameOver: boolean;
+  wrongCells: string[];
+  isWon: boolean;
+  hintsUsed: number;
+  notesMode: boolean;
 };
 
 export default function SudokuBoard() {
   // Generate the first puzzle
   const [difficulty, setDifficulty] =
     useState<Difficulty>("Medium");
-  const [isGameLoaded, setIsGameLoaded] = useState(false);
+
   const [initialPuzzle, setInitialPuzzle] = useState<SudokuGrid>(
     fallbackPuzzle.map((row) => [...row])
   );
@@ -91,6 +96,114 @@ export default function SudokuBoard() {
     currentStreak: 0,
   });
 
+  const [isGameLoaded, setIsGameLoaded] = useState(false);
+  const hasInitialized = useRef(false);
+
+  const averageTime =
+    stats.puzzlesCompleted > 0
+      ? Math.floor(stats.totalTime / stats.puzzlesCompleted)
+      : 0;
+
+  // LOAD SAVED STATS AND GAME ONCE
+  useEffect(() => {
+    if (hasInitialized.current) return;
+    hasInitialized.current = true;
+
+    const savedStats = localStorage.getItem("sudokuStats");
+
+    let currentStats: GameStats = {
+      gamesPlayed: 0,
+      puzzlesCompleted: 0,
+      bestTime: null,
+      totalTime: 0,
+      totalMistakes: 0,
+      currentStreak: 0,
+    };
+
+    if (savedStats) {
+      try {
+        currentStats = {
+          ...currentStats,
+          ...JSON.parse(savedStats),
+        };
+      } catch {
+        localStorage.removeItem("sudokuStats");
+      }
+    }
+
+    setStats(currentStats);
+
+    const savedGame = localStorage.getItem("sudokuCurrentGame");
+    let restoredGame = false;
+
+    if (savedGame) {
+      try {
+        const parsedGame = JSON.parse(savedGame) as SavedGame;
+
+        const isValid =
+          Array.isArray(parsedGame.board) &&
+          Array.isArray(parsedGame.initialPuzzle) &&
+          Array.isArray(parsedGame.solution) &&
+          parsedGame.board.length === 9 &&
+          parsedGame.initialPuzzle.length === 9 &&
+          parsedGame.solution.length === 9 &&
+          parsedGame.notes !== null &&
+          typeof parsedGame.notes === "object";
+
+        if (isValid) {
+          setBoard(parsedGame.board);
+          setInitialPuzzle(parsedGame.initialPuzzle);
+          setSolution(parsedGame.solution);
+          setNotes(parsedGame.notes);
+          setSeconds(parsedGame.seconds ?? 0);
+          setMistakes(parsedGame.mistakes ?? 0);
+          setDifficulty(parsedGame.difficulty ?? "Medium");
+          setGameOver(parsedGame.gameOver ?? false);
+          setWrongCells(parsedGame.wrongCells ?? []);
+          setIsWon(parsedGame.isWon ?? false);
+          setHintsUsed(parsedGame.hintsUsed ?? 0);
+          setNotesMode(parsedGame.notesMode ?? false);
+
+          restoredGame = true;
+        } else {
+          localStorage.removeItem("sudokuCurrentGame");
+        }
+      } catch {
+        localStorage.removeItem("sudokuCurrentGame");
+      }
+    }
+
+    if (!restoredGame) {
+      const generated = generateSudoku("Medium");
+
+      setInitialPuzzle(
+        generated.puzzle.map((row) => [...row])
+      );
+
+      setSolution(
+        generated.solution.map((row) => [...row])
+      );
+
+      setBoard(
+        generated.puzzle.map((row) => [...row])
+      );
+
+      const updatedStats = {
+        ...currentStats,
+        gamesPlayed: currentStats.gamesPlayed + 1,
+      };
+
+      setStats(updatedStats);
+      localStorage.setItem(
+        "sudokuStats",
+        JSON.stringify(updatedStats)
+      );
+    }
+
+    setIsGameLoaded(true);
+  }, []);
+
+  // SAVE GAME AUTOMATICALLY WHEN PROGRESS CHANGES
   useEffect(() => {
     if (!isGameLoaded) return;
 
@@ -102,89 +215,43 @@ export default function SudokuBoard() {
       seconds,
       mistakes,
       difficulty,
+      gameOver,
+      wrongCells,
+      isWon,
+      hintsUsed,
+      notesMode,
     };
 
     localStorage.setItem(
       "sudokuCurrentGame",
       JSON.stringify(savedGame)
     );
-  }, [isGameLoaded,board,initialPuzzle,solution,notes,seconds,mistakes,difficulty,
+  }, [
+    isGameLoaded,
+    board,
+    initialPuzzle,
+    solution,
+    notes,
+    seconds,
+    mistakes,
+    difficulty,
+    gameOver,
+    wrongCells,
+    isWon,
+    hintsUsed,
+    notesMode,
   ]);
-  const averageTime =
-    stats.puzzlesCompleted > 0
-      ? Math.floor(stats.totalTime / stats.puzzlesCompleted)
-      : 0;
-  useEffect(() => {
-    const savedStats = localStorage.getItem("sudokuStats");
 
-    if (savedStats) {
-      setStats(JSON.parse(savedStats));
-    }
-  }, []);
-
-  useEffect(() => {
-    const savedGame = localStorage.getItem("sudokuCurrentGame");
-
-    if (savedGame) {
-      try {
-        const parsedGame: SavedGame = JSON.parse(savedGame);
-
-        setBoard(parsedGame.board);
-        setInitialPuzzle(parsedGame.initialPuzzle);
-        setSolution(parsedGame.solution);
-        setNotes(parsedGame.notes);
-        setSeconds(parsedGame.seconds);
-        setMistakes(parsedGame.mistakes);
-        setDifficulty(parsedGame.difficulty);
-
-        setIsGameLoaded(true);
-        return;
-      } catch (error) {
-        console.error("Could not restore saved game:", error);
-        localStorage.removeItem("sudokuCurrentGame");
-      }
-    }
-
-    const generated = generateSudoku("Medium");
-
-    setInitialPuzzle(
-      generated.puzzle.map((row) => [...row])
-    );
-
-    setSolution(
-      generated.solution.map((row) => [...row])
-    );
-
-    setBoard(
-      generated.puzzle.map((row) => [...row])
-    );
-
-    setStats((prev) => {
-      const updatedStats = {
-        ...prev,
-        gamesPlayed: prev.gamesPlayed + 1,
-      };
-
-      localStorage.setItem(
-        "sudokuStats",
-        JSON.stringify(updatedStats)
-      );
-
-      return updatedStats;
-    });
-
-    setIsGameLoaded(true);
-  }, []);
   // TIMER
   useEffect(() => {
-    if (gameOver || isWon) return;
+    if (!isGameLoaded || gameOver || isWon) return;
 
     const interval = setInterval(() => {
       setSeconds((prev) => prev + 1);
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [gameOver, isWon]);
+  }, [isGameLoaded, gameOver, isWon]);
 
   // FORMAT TIME
   function formatTime() {
@@ -231,8 +298,7 @@ export default function SudokuBoard() {
     setSolution(
       generated.solution.map((row) => [...row])
     );
-    setHintsUsed(0);
-    localStorage.removeItem("sudokuCurrentGame");
+
     resetProgress(generated.puzzle);
     const updatedStats = {
       ...stats,
