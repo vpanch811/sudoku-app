@@ -1495,3 +1495,185 @@ button {
   }
 
 }
+
+/* MAIN TWO-COLUMN LAYOUT */
+.game-container {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: 45px;
+
+  max-width: 1450px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 30px;
+
+  align-items: center;
+}
+
+/* LEFT SIDE */
+.game-left {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+}
+
+.game-left .sudoku-board {
+  width: 100%;
+  max-width: 700px;
+  aspect-ratio: 1 / 1;
+}
+
+/* RIGHT SIDE */
+.game-right {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 35px;
+  width: 100%;
+  min-width: 0;
+}
+
+/* HEADER */
+.game-right .game-header {
+  text-align: center;
+  width: 100%;
+}
+
+/* GAME INFORMATION */
+.game-right .game-info {
+  width: 100%;
+}
+
+/* NUMBER PAD */
+.game-right .number-pad {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* GAME CONTROLS */
+.game-right .game-controls {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* GAME MODE SELECTOR */
+.game-right .game-mode-selector {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* DAILY INFO */
+.game-right .daily-info {
+  text-align: center;
+  width: 100%;
+}
+
+/* MOBILE LAYOUT */
+@media (max-width: 768px) {
+  .game-container {
+    grid-template-columns: 1fr;
+    gap: 25px;
+    padding: 15px;
+  }
+
+  .game-left .sudoku-board {
+    max-width: 100%;
+  }
+
+  .game-right {
+    gap: 25px;
+  }
+
+  .game-right .number-pad {
+    gap: 6px;
+  }
+
+  .game-right .game-controls {
+    gap: 8px;
+  }
+}
+
+@media (max-width: 768px) {
+
+  /* Main mobile layout */
+  .game-container {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    padding: 15px;
+  }
+
+  /* Allow children of both columns to be reordered */
+  .game-left,
+  .game-right {
+    display: contents;
+  }
+
+  /* 1. Header */
+  .game-header {
+    order: 1;
+    width: 100%;
+  }
+
+  /* 2. Game modes */
+  .game-mode-selector {
+    order: 2;
+    width: 100%;
+  }
+
+  /* 3. Game information */
+  .game-info {
+    order: 3;
+    width: 100%;
+  }
+
+  /* 4. Sudoku board */
+  .sudoku-board {
+    order: 4;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  /* 5. Number pad */
+  .number-pad {
+    order: 5;
+    width: 100%;
+  }
+
+  /* 6. Game controls */
+  .game-controls {
+    order: 6;
+    width: 100%;
+  }
+
+  /* Daily information */
+  .daily-info {
+    order: 7;
+    width: 100%;
+  }
+
+  /* Game over */
+  .game-over-message {
+    order: 8;
+    width: 100%;
+  }
+
+  /* 9. Victory screen */
+  .victory-message {
+    order: 9;
+    width: 100%;
+    max-width: 100%;
+    text-align: center;
+  }
+
+}

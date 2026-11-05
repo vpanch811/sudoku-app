@@ -201,9 +201,10 @@ export default function SudokuBoard() {
   // GET COMPLETED DAILY PUZZLES
   function getCompletedDailyDates(): string[] {
     try {
-      return JSON.parse(
-        localStorage.getItem("sudokuDailyCompleted") || "[]"
-      );
+      const saved = localStorage.getItem("sudokuDailyCompleted");
+      const parsed = saved ? JSON.parse(saved) : [];
+
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }
@@ -242,17 +243,19 @@ export default function SudokuBoard() {
   function startDailyChallenge() {
     const today = getDailyDate();
 
-    // Generate deterministic daily puzzle
     const generated = generateSudoku(
       "Medium",
       `daily-${today}`
     );
 
+    const completedDates = getCompletedDailyDates();
+
+    const alreadyCompleted = completedDates.includes(today);
+
     setGameMode("Daily Challenge");
-
     setDifficulty("Medium");
-
     setDailyDate(today);
+    setDailyCompleted(alreadyCompleted);
 
     setInitialPuzzle(
       generated.puzzle.map((row) => [...row])
@@ -262,16 +265,26 @@ export default function SudokuBoard() {
       generated.solution.map((row) => [...row])
     );
 
-    resetProgress(generated.puzzle);
+    if (alreadyCompleted) {
+      // Restore completed puzzle
+      setBoard(
+        generated.solution.map((row) => [...row])
+      );
 
-    // Check whether today's puzzle is completed
-    const completedDates = getCompletedDailyDates();
+      setIsWon(true);
+      setGameOver(false);
+      setSeconds(0);
+      setMistakes(0);
+      setHintsUsed(0);
+      setNotes({});
+      setWrongCells([]);
+      setSelectedCell(null);
 
-    setDailyCompleted(
-      completedDates.includes(today)
-    );
+      hasRecordedCompletion.current = true;
+    } else {
+      resetProgress(generated.puzzle);
+    }
 
-    // Update games played
     saveStats({
       ...stats,
       gamesPlayed: stats.gamesPlayed + 1,
@@ -724,19 +737,19 @@ export default function SudokuBoard() {
     const alreadyCompleted =
       isDaily && completedDates.includes(today);
 
-    // CHECK DAILY COMPLETION
-    if (isDaily && !alreadyCompleted) {
-      completedDates.push(today);
+    if (isDaily) {
+      if (!alreadyCompleted) {
+        completedDates.push(today);
 
-      localStorage.setItem(
-        "sudokuDailyCompleted",
-        JSON.stringify(completedDates)
-      );
+        localStorage.setItem(
+          "sudokuDailyCompleted",
+          JSON.stringify(completedDates)
+        );
+      }
 
       setDailyCompleted(true);
     }
 
-    // PREVENT DUPLICATE DAILY REWARDS
     if (alreadyCompleted) return;
 
     const updatedStats: GameStats = {
@@ -907,197 +920,12 @@ export default function SudokuBoard() {
   }
 
   // RENDER
-  return (
-    <div className="game-container">
+return (
+  <div className="game-container">
 
-      {/* HEADER */}
-      <div className="game-header">
-        <span>CLASSIC SUDOKU</span>
+    {/* LEFT SIDE - SUDOKU BOARD */}
+    <div className="game-left">
 
-        <h1>Find your focus.</h1>
-
-        <p>Take your time. One cell at a time.</p>
-      </div>
-
-      {/* GAME MODE SELECTOR */}
-      <div className="game-mode-selector">
-        {(
-          [
-            "Classic",
-            "Zen",
-            "Time Attack",
-            "Daily Challenge",
-          ] as GameMode[]
-        ).map((mode) => (
-          <button
-            key={mode}
-            className={
-              gameMode === mode
-                ? "active-mode"
-                : ""
-            }
-            onClick={() => {
-              if (mode === "Daily Challenge") {
-                startDailyChallenge();
-              } else if (mode !== gameMode) {
-                startNormalGame(mode);
-              }
-            }}
-          >
-            {mode}
-          </button>
-        ))}
-      </div>
-
-      {/* DAILY SUDOKU INFORMATION */}
-      {gameMode === "Daily Challenge" && (
-        <div className="daily-info">
-          <h3>✦ Daily Sudoku</h3>
-
-          <p>{dailyDate}</p>
-
-          <span>
-            {dailyCompleted
-              ? "✓ Today's puzzle completed"
-              : "Complete today's challenge!"}
-          </span>
-        </div>
-      )}
-
-      {/* GAME INFORMATION */}
-      <div className="game-info">
-
-        {/* DIFFICULTY DROPDOWN */}
-        <div className="difficulty-dropdown">
-          <button
-            className={`difficulty-trigger ${
-              dropdownOpen ? "dropdown-active" : ""
-            }`}
-            onClick={() =>
-              setDropdownOpen(!dropdownOpen)
-            }
-            disabled={gameMode === "Daily Challenge"}
-          >
-            {gameMode === "Daily Challenge"
-              ? "Medium"
-              : difficulty}
-
-            <span
-              className={
-                dropdownOpen ? "arrow-up" : ""
-              }
-            >
-              ⌄
-            </span>
-          </button>
-
-          {dropdownOpen &&
-            gameMode !== "Daily Challenge" && (
-              <div className="difficulty-options">
-                {(
-                  ["Easy", "Medium", "Hard"] as Difficulty[]
-                ).map((level) => (
-                  <button
-                    key={level}
-                    className={
-                      difficulty === level
-                        ? "selected-difficulty"
-                        : ""
-                    }
-                    onClick={() => {
-                      changeDifficulty(level);
-                      setDropdownOpen(false);
-                    }}
-                  >
-                    {level}
-                  </button>
-                ))}
-              </div>
-            )}
-        </div>
-
-        {/* MISTAKES */}
-        <div>
-          <span>MISTAKES</span>
-          <strong>{mistakes} / 3</strong>
-        </div>
-
-        {/* TIMER */}
-        <div>
-          <span>
-            {gameMode === "Time Attack"
-              ? "TIME LEFT"
-              : "TIME"}
-          </span>
-
-          <strong>
-            {gameMode === "Time Attack"
-              ? `${Math.floor(timeLeft / 60)}:${String(
-                  timeLeft % 60
-                ).padStart(2, "0")}`
-              : formatTime()}
-          </strong>
-        </div>
-      </div>
-
-      {/* GAME STATISTICS */}
-      <div className="game-statistics">
-
-        <h2>Your Statistics</h2>
-
-        <button
-          className="reset-stats-button"
-          onClick={() => {
-            saveStats({ ...emptyStats });
-          }}
-        >
-          Reset Statistics
-        </button>
-
-        <div className="stats-grid">
-
-          <div className="stat-card">
-            <span>Games Played</span>
-            <strong>{stats.gamesPlayed}</strong>
-          </div>
-
-          <div className="stat-card">
-            <span>Puzzles Completed</span>
-            <strong>{stats.puzzlesCompleted}</strong>
-          </div>
-
-          <div className="stat-card">
-            <span>Best Time</span>
-
-            <strong>
-              {stats.bestTime !== null
-                ? `${Math.floor(
-                    stats.bestTime / 60
-                  )}:${String(
-                    stats.bestTime % 60
-                  ).padStart(2, "0")}`
-                : "--:--"}
-            </strong>
-          </div>
-
-          <div className="stat-card">
-            <span>Average Time</span>
-
-            <strong>
-              {Math.floor(averageTime / 60)}:
-              {String(averageTime % 60).padStart(2, "0")}
-            </strong>
-          </div>
-
-          <div className="stat-card">
-            <span>Total Mistakes</span>
-            <strong>{stats.totalMistakes}</strong>
-          </div>
-
-        </div>
-      </div>
-
-      {/* SUDOKU BOARD */}
       <div className="sudoku-board">
         {board.map((row, rowIndex) =>
           row.map((cell, colIndex) => {
@@ -1116,15 +944,12 @@ export default function SudokuBoard() {
             const isSameNumber =
               selectedCell !== null &&
               cell !== 0 &&
-              board[selectedCell.row][
-                selectedCell.col
-              ] === cell;
+              board[selectedCell.row][selectedCell.col] === cell;
 
             const cellNotes = notes[key] || [];
 
             const isDigitComplete =
-              cell !== 0 &&
-              isDigitCompleted(cell);
+              cell !== 0 && isDigitCompleted(cell);
 
             return (
               <button
@@ -1137,14 +962,12 @@ export default function SudokuBoard() {
                   ${isWrong ? "wrong-cell" : ""}
                   ${isDigitComplete ? "completed-digit" : ""}
                   ${
-                    rowIndex % 3 === 2 &&
-                    rowIndex !== 8
+                    rowIndex % 3 === 2 && rowIndex !== 8
                       ? "bottom-border"
                       : ""
                   }
                   ${
-                    colIndex % 3 === 2 &&
-                    colIndex !== 8
+                    colIndex % 3 === 2 && colIndex !== 8
                       ? "right-border"
                       : ""
                   }
@@ -1174,13 +997,9 @@ export default function SudokuBoard() {
                       pointerEvents: "none",
                     }}
                   >
-                    {[
-                      1, 2, 3, 4, 5, 6, 7, 8, 9,
-                    ].map((number) => (
+                    {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((number) => (
                       <span key={number}>
-                        {cellNotes.includes(number)
-                          ? number
-                          : ""}
+                        {cellNotes.includes(number) ? number : ""}
                       </span>
                     ))}
                   </span>
@@ -1191,26 +1010,94 @@ export default function SudokuBoard() {
         )}
       </div>
 
+    </div>
+
+
+    {/* RIGHT SIDE - GAME ELEMENTS */}
+    <div className="game-right">
+
+      {/* HEADER */}
+      <div className="game-header">
+        <span>CLASSIC SUDOKU</span>
+        <h1>Find your focus.</h1>
+        <p>Take your time. One cell at a time.</p>
+      </div>
+
+
+      {/* GAME INFORMATION */}
+      <div className="game-info">
+
+        {/* DIFFICULTY DROPDOWN */}
+        <div className="difficulty-dropdown">
+          <button
+            className={`difficulty-trigger ${
+              dropdownOpen ? "dropdown-active" : ""
+            }`}
+            onClick={() => setDropdownOpen(!dropdownOpen)}
+            disabled={gameMode === "Daily Challenge"}
+          >
+            {gameMode === "Daily Challenge" ? "Medium" : difficulty}
+
+            <span className={dropdownOpen ? "arrow-up" : ""}>
+              ⌄
+            </span>
+          </button>
+
+          {dropdownOpen && gameMode !== "Daily Challenge" && (
+            <div className="difficulty-options">
+              {(["Easy", "Medium", "Hard"] as Difficulty[]).map((level) => (
+                <button
+                  key={level}
+                  className={
+                    difficulty === level ? "selected-difficulty" : ""
+                  }
+                  onClick={() => {
+                    changeDifficulty(level);
+                    setDropdownOpen(false);
+                  }}
+                >
+                  {level}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* MISTAKES */}
+        <div>
+          <span>MISTAKES</span>
+          <strong>{mistakes} / 3</strong>
+        </div>
+
+        {/* TIMER */}
+        <div>
+          <span>
+            {gameMode === "Time Attack" ? "TIME LEFT" : "TIME"}
+          </span>
+
+          <strong>
+            {gameMode === "Time Attack"
+              ? `${Math.floor(timeLeft / 60)}:${String(
+                  timeLeft % 60
+                ).padStart(2, "0")}`
+              : formatTime()}
+          </strong>
+        </div>
+
+      </div>
+
+
       {/* NUMBER PAD */}
       <div className="number-pad">
-        {[
-          1, 2, 3, 4, 5, 6, 7, 8, 9,
-        ].map((number) => {
-          const completed =
-            isDigitCompleted(number);
+        {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((number) => {
+          const completed = isDigitCompleted(number);
 
           return (
             <button
               key={number}
-              className={
-                completed ? "completed-number" : ""
-              }
+              className={completed ? "completed-number" : ""}
               onClick={() => enterNumber(number)}
-              disabled={
-                gameOver ||
-                isWon ||
-                completed
-              }
+              disabled={gameOver || isWon || completed}
             >
               {number}
             </button>
@@ -1218,16 +1105,13 @@ export default function SudokuBoard() {
         })}
       </div>
 
+
       {/* GAME CONTROLS */}
       <div className="game-controls">
 
         <button
-          className={
-            notesMode ? "active-control" : ""
-          }
-          onClick={() =>
-            setNotesMode(!notesMode)
-          }
+          className={notesMode ? "active-control" : ""}
+          onClick={() => setNotesMode(!notesMode)}
           disabled={gameOver || isWon}
         >
           Notes
@@ -1244,11 +1128,7 @@ export default function SudokuBoard() {
         <button
           className="hint-button"
           onClick={giveHint}
-          disabled={
-            gameOver ||
-            isWon ||
-            hintsRemaining === 0
-          }
+          disabled={gameOver || isWon || hintsRemaining === 0}
         >
           💡({hintsRemaining})
         </button>
@@ -1269,10 +1149,47 @@ export default function SudokuBoard() {
 
       </div>
 
+
+      {/* GAME MODE SELECTOR */}
+      <div className="game-mode-selector">
+        {(
+          ["Classic", "Zen", "Time Attack", "Daily Challenge"] as GameMode[]
+        ).map((mode) => (
+          <button
+            key={mode}
+            className={gameMode === mode ? "active-mode" : ""}
+            onClick={() => {
+              if (mode === "Daily Challenge") {
+                startDailyChallenge();
+              } else if (mode !== gameMode) {
+                startNormalGame(mode);
+              }
+            }}
+          >
+            {mode}
+          </button>
+        ))}
+      </div>
+
+
+      {/* DAILY SUDOKU INFORMATION */}
+      {gameMode === "Daily Challenge" && (
+        <div className="daily-info">
+          <h3>✦ Daily Sudoku</h3>
+          <p>{dailyDate}</p>
+
+          <span>
+            {dailyCompleted
+              ? "✓ Today's puzzle completed"
+              : "Complete today's challenge!"}
+          </span>
+        </div>
+      )}
+
+
       {/* GAME OVER */}
       {gameOver && (
         <div className="game-over-message">
-
           <h2>Game Over</h2>
 
           <p>
@@ -1286,9 +1203,9 @@ export default function SudokuBoard() {
           <button onClick={restartGame}>
             Try Again
           </button>
-
         </div>
       )}
+
 
       {/* VICTORY SCREEN */}
       {isWon && (
@@ -1298,27 +1215,16 @@ export default function SudokuBoard() {
 
           <h2>Puzzle Complete!</h2>
 
-          <p>
-            Every number found its place
-          </p>
-
-          <div className="victory-time">
-
-            <span>YOUR COMPLETION TIME</span>
-
-            <strong>{formatTime()}</strong>
-
-          </div>
+          <p>Every number found its place</p>
 
           {gameMode === "Daily Challenge" && (
-            <p>
-              ✦ Daily challenge completed!
-            </p>
+            <p>✦ Daily challenge completed!</p>
           )}
 
         </div>
       )}
 
     </div>
-  );
+  </div>
+);
 }
