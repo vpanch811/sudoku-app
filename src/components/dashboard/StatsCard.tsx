@@ -29,12 +29,12 @@ export default function StatsCard() {
         <span>A little progress every day.</span>
       </div>
 
-      <div className="stats-grid">
+      <div className="modes-grid">
         {stats.map((stat) => {
           const Icon = stat.icon;
 
           return (
-            <div className="stat-card" key={stat.label}>
+            <div className="mode-card" key={stat.label}>
               <div className="stat-icon">
                 <Icon size={21} />
               </div>

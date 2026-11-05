@@ -14,9 +14,9 @@ export default function Home() {
         <Welcome />
         <DailyChallenge />
         <ContinuePlaying />
-        <StatsCard />
         <StreakCalendar />
         <GameModes />
+        <StatsCard />
       </div>
     </main>
   );

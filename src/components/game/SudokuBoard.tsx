@@ -30,7 +30,11 @@ const fallbackSolution = [
   [2, 8, 7, 4, 1, 9, 6, 3, 5],
   [3, 4, 5, 2, 8, 6, 1, 7, 9],
 ];
-
+type GameMode =
+  | "Classic"
+  | "Zen"
+  | "Time Attack"
+  | "Daily Challenge";
 type GameStats = {
   gamesPlayed: number;
   puzzlesCompleted: number;
@@ -58,7 +62,7 @@ export default function SudokuBoard() {
   // Generate the first puzzle
   const [difficulty, setDifficulty] =
     useState<Difficulty>("Medium");
-
+  const [gameMode, setGameMode] = useState<GameMode>("Classic");
   const [initialPuzzle, setInitialPuzzle] = useState<SudokuGrid>(
     fallbackPuzzle.map((row) => [...row])
   );
@@ -80,6 +84,7 @@ export default function SudokuBoard() {
   const [notes, setNotes] = useState<Record<string, number[]>>({});
   const [mistakes, setMistakes] = useState(0);
   const [seconds, setSeconds] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(300);
   const [gameOver, setGameOver] = useState(false);
   const [wrongCells, setWrongCells] = useState<string[]>([]);
   const [isWon, setIsWon] = useState(false);
@@ -253,6 +258,22 @@ export default function SudokuBoard() {
     return () => clearInterval(interval);
   }, [isGameLoaded, gameOver, isWon]);
 
+  // TIME ATTACK COUNTDOWN
+  useEffect(() => {
+    if (gameMode !== "Time Attack" || gameOver || isWon) return;
+
+    if (timeLeft <= 0) {
+      setGameOver(true);
+      return;
+    }
+
+    const interval = setInterval(() => {
+      setTimeLeft((prev) => prev - 1);
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [gameMode, gameOver, isWon, timeLeft]);
+
   // FORMAT TIME
   function formatTime() {
     const minutes = Math.floor(seconds / 60);
@@ -276,6 +297,7 @@ export default function SudokuBoard() {
     setNotes({});
     setMistakes(0);
     setSeconds(0);
+    setTimeLeft(300);
     setGameOver(false);
     setWrongCells([]);
     setIsWon(false);
@@ -351,7 +373,7 @@ export default function SudokuBoard() {
 
 // CHECK VICTORY
   function checkVictory(updatedBoard: SudokuGrid) {
-    if (gameOver || mistakes >= 3) return;
+    if (gameOver || (gameMode !== "Zen" && mistakes >= 3)) return;
 
     const completed = updatedBoard.every((row, rowIndex) =>
       row.every(
@@ -427,7 +449,7 @@ export default function SudokuBoard() {
         totalMistakes: stats.totalMistakes + 1,
       });
 
-      if (updatedMistakes >= 3) {
+      if (gameMode !== "Zen" && updatedMistakes >= 3) {
         setGameOver(true);
       }
     } else {
@@ -507,7 +529,18 @@ export default function SudokuBoard() {
         <h1>Find your focus.</h1>
         <p>Take your time. One cell at a time.</p>
       </div>
-
+      {/* GAME MODE SELECTOR */}
+      <div className="game-mode-selector">
+        {(["Classic", "Zen", "Time Attack", "Daily Challenge"] as GameMode[]).map((mode) => (
+          <button
+            key={mode}
+            className={gameMode === mode ? "active-mode" : ""}
+            onClick={() => setGameMode(mode)}
+          >
+            {mode}
+          </button>
+        ))}
+      </div>
       {/* GAME INFORMATION */}
       <div className="game-info">
         <div className="difficulty-dropdown">
@@ -543,8 +576,12 @@ export default function SudokuBoard() {
         </div>
 
         <div>
-          <span>TIME</span>
-          <strong>{formatTime()}</strong>
+          <span>{gameMode === "Time Attack" ? "TIME LEFT" : "TIME"}</span>
+          <strong>
+            {gameMode === "Time Attack"
+              ? `${Math.floor(timeLeft / 60)}:${String(timeLeft % 60).padStart(2, "0")}`
+              : formatTime()}
+          </strong>
         </div>
       </div>
 
@@ -599,11 +636,6 @@ export default function SudokuBoard() {
           <div className="stat-card">
             <span>Total Mistakes</span>
             <strong>{stats.totalMistakes}</strong>
-          </div>
-
-          <div className="stat-card">
-            <span>Current Streak</span>
-            <strong>{stats.currentStreak}</strong>
           </div>
         </div>
       </div>
@@ -759,7 +791,11 @@ export default function SudokuBoard() {
       {gameOver && (
         <div className="game-over-message">
           <h2>Game Over</h2>
-          <p>You've reached your 3-mistake limit.</p>
+          <p>
+            {gameMode === "Time Attack"
+              ? "Time is up!"
+              : "You've reached your 3-mistake limit."}
+          </p>
           <p>Time played: {formatTime()}</p>
           <button onClick={restartGame}>Try Again</button>
         </div>

@@ -206,7 +206,7 @@ button {
 
 .stats-section,
 .modes-section {
-  margin-top: 50px;
+  margin-top: 20px;
 }
 
 .section-heading {
@@ -339,7 +339,7 @@ button {
 }
 /* CONTINUE PLAYING */
 .continue-section {
-  margin-top: 45px;
+  margin-top: 20px;
 }
 
 .continue-card {
@@ -575,7 +575,7 @@ button {
 }
 /* WEEKLY PROGRESS - COMBINED CARD */
 .weekly-progress-card {
-  margin-top: 35px;
+  margin-top: 25px;
   background: white;
   padding: 20px;
   border-radius: 20px;
@@ -698,7 +698,7 @@ button {
     "board info"
     "board numbers"
     "board controls";
-  gap: 20px 55px;
+  gap: 8px 30px;
   align-items: center;
   justify-content: center;
 }
@@ -822,7 +822,7 @@ button {
 }
 
 .game-controls button {
-  padding: 12px 25px;
+  padding: 5px 15px;
   border-radius: 12px;
   background: white;
   color: var(--dark);
@@ -1194,7 +1194,7 @@ button {
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
-  margin: 35px 0;
+  /* margin: 35px 0; */
   padding: 10px 10px;
   background: #f4f5ef;
 }
@@ -1210,16 +1210,16 @@ button {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 14px;
-  width: 100%;
+  width: 120%;
   box-sizing: border-box;
 }
 
 .stat-card {
   min-width: 0;
-  min-height: 130px;
+  min-height: 100px;
   box-sizing: border-box;
   background: #ffffff;
-  padding: 18px 8px;
+  padding: 10px 8px;
   border-radius: 18px;
 
   display: flex;
@@ -1233,14 +1233,14 @@ button {
 }
 
 .stat-card span {
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.4;
   color: #7c887e;
   text-align: center;
 }
 
 .stat-card strong {
-  font-size: 24px;
+  font-size: 20px;
   line-height: 1.2;
   color: #425c49;
   white-space: nowrap;
@@ -1279,4 +1279,232 @@ button {
 .reset-stats-button:hover {
   background-color: #dce6d8;
   transform: translateY(-2px);
+}
+
+.game-mode-selector {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 25px 0;
+}
+
+.game-mode-selector button {
+  padding: 12px 22px;
+  border: 1px solid #dce5da;
+  border-radius: 14px;
+  background: #f4f5ef;
+  color: #596b5d;
+  font-size: 14px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.game-mode-selector button.active-mode {
+  background: #425c49;
+  color: white;
+  border-color: #425c49;
+}
+
+.game-mode-selector button:hover {
+  transform: translateY(-2px);
+}
+
+/* =========================================
+   MOBILE GAME LAYOUT - ELEMENT ORDER
+   ========================================= */
+
+@media screen and (max-width: 767px) {
+
+  /* Main game container */
+  .game-container {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 12px !important;
+    gap: 0 !important;
+    margin: 0 auto !important;
+  }
+
+  /* 1. Game mode selector */
+  .game-mode-selector,
+  .game-modes,
+  .mode-selector {
+    order: 1 !important;
+    width: 100% !important;
+    display: flex !important;
+    justify-content: center !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    margin: 12px auto 16px !important;
+  }
+
+  /* 2. Difficulty, timer and mistakes */
+  .game-info,
+  .game-header,
+  .game-status {
+    order: 2 !important;
+    width: 100% !important;
+    max-width: 480px !important;
+    margin: 0 auto 18px !important;
+  }
+
+  /* 3. Sudoku board */
+  .sudoku-board {
+    order: 3 !important;
+    width: min(94vw, 460px) !important;
+    height: min(94vw, 460px) !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    aspect-ratio: 1 / 1 !important;
+    margin: 0 auto 14px !important;
+  }
+
+  /* 4. Number pad */
+  .number-pad {
+    order: 4 !important;
+    width: min(94vw, 460px) !important;
+    margin: 0 auto 16px !important;
+    display: grid !important;
+    grid-template-columns: repeat(9, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+  }
+
+  .number-pad button {
+    min-width: 0 !important;
+    min-height: 42px !important;
+    padding: 5px !important;
+  }
+
+  /* 5. Notes, eraser, hints, restart, new puzzle */
+  .game-controls {
+    order: 5 !important;
+    width: 100% !important;
+    max-width: 460px !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    margin: 0 auto 24px !important;
+  }
+
+  .game-controls button {
+    min-height: 42px !important;
+    padding: 9px 12px !important;
+  }
+
+  /* 6. Your Statistics */
+  .game-statistics {
+    order: 6 !important;
+    width: 100% !important;
+    max-width: 460px !important;
+    margin: 12px auto 25px !important;
+    padding: 16px !important;
+  }
+
+  .statistics-grid,
+  .stats-grid {
+    display: grid !important;
+
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .stat-card {
+    min-height: 75px !important;
+    padding: 12px !important;
+  }
+}
+
+/* =========================================
+   MOBILE STATISTICS - COMPACT DESIGN
+   ========================================= */
+
+@media screen and (max-width: 767px) {
+
+  .game-statistics {
+    width: 100% !important;
+    max-width: 460px !important;
+    padding: 12px !important;
+    margin: 15px auto !important;
+    box-sizing: border-box !important;
+  }
+
+  .game-statistics h2 {
+    font-size: 23px !important;
+    margin: 8px 0 12px !important;
+  }
+
+  /* Reset Statistics button */
+  .game-statistics button {
+    min-height: 32px !important;
+    height: 32px !important;
+    padding: 5px 14px !important;
+    font-size: 12px !important;
+    border-radius: 10px !important;
+  }
+
+  /* Statistics grid */
+  .statistics-grid,
+  .stats-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 9px !important;
+    width: 100% !important;
+    margin-top: 10px !important;
+  }
+
+  /* Individual statistics cards */
+  .stat-card {
+    width: 75% !important;
+    min-width: 0 !important;
+    min-height: 70px !important;
+    height: 70px !important;
+    padding: 9px 5px !important;
+    border-radius: 16px !important;
+    box-sizing: border-box !important;
+  }
+
+  .stat-card p,
+  .stat-card span {
+    font-size: 11px !important;
+    margin: 0px 0 !important;
+  }
+
+  .stat-card h3,
+  .stat-card strong {
+    font-size: 19px !important;
+    margin: 3px 0 !important;
+  }
+
+}
+
+/* Statistics Grid Size */
+@media screen and (max-width: 767px) {
+
+  .stats-grid {
+    width: 100% !important;
+    max-width: 360px !important;
+    margin: 10px auto !important;
+
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+
+    gap: 8px !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Individual stat cards */
+  .stat-card {
+    width: 100% !important;
+    height: 65px !important;
+    min-height: 65px !important;
+    padding: 8px !important;
+    box-sizing: border-box !important;
+    border-radius: 14px !important;
+  }
+
 }
