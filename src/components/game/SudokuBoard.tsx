@@ -1,12 +1,14 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+
 import {
   generateSudoku,
   type Difficulty,
   type SudokuGrid,
 } from "./sudokuGenerator";
 
+// FALLBACK PUZZLE
 const fallbackPuzzle = [
   [5, 3, 0, 0, 7, 0, 0, 0, 0],
   [6, 0, 0, 1, 9, 5, 0, 0, 0],
@@ -19,6 +21,7 @@ const fallbackPuzzle = [
   [0, 0, 0, 0, 8, 0, 0, 7, 9],
 ];
 
+// FALLBACK SOLUTION
 const fallbackSolution = [
   [5, 3, 4, 6, 7, 8, 9, 1, 2],
   [6, 7, 2, 1, 9, 5, 3, 4, 8],
@@ -30,25 +33,31 @@ const fallbackSolution = [
   [2, 8, 7, 4, 1, 9, 6, 3, 5],
   [3, 4, 5, 2, 8, 6, 1, 7, 9],
 ];
+
+// TYPES
 type GameMode =
   | "Classic"
   | "Zen"
   | "Time Attack"
   | "Daily Challenge";
+
 type GameStats = {
   gamesPlayed: number;
   puzzlesCompleted: number;
+  dailyPuzzlesCompleted: number;
   bestTime: number | null;
   totalTime: number;
   totalMistakes: number;
   currentStreak: number;
 };
+
 type SavedGame = {
   board: SudokuGrid;
   initialPuzzle: SudokuGrid;
   solution: SudokuGrid;
   notes: Record<string, number[]>;
   seconds: number;
+  timeLeft: number;
   mistakes: number;
   difficulty: Difficulty;
   gameOver: boolean;
@@ -56,79 +65,262 @@ type SavedGame = {
   isWon: boolean;
   hintsUsed: number;
   notesMode: boolean;
+  gameMode: GameMode;
+  dailyDate: string | null;
 };
 
+// EMPTY STATISTICS
+const emptyStats: GameStats = {
+  gamesPlayed: 0,
+  puzzlesCompleted: 0,
+  dailyPuzzlesCompleted: 0,
+  bestTime: null,
+  totalTime: 0,
+  totalMistakes: 0,
+  currentStreak: 0,
+};
+
+// GET TODAY'S UTC DATE
+function getDailyDate(): string {
+  return new Date().toISOString().split("T")[0];
+}
+
+// CHECK VALID SUDOKU GRID
+function isValidGrid(grid: SudokuGrid): boolean {
+  return (
+    Array.isArray(grid) &&
+    grid.length === 9 &&
+    grid.every(
+      (row) =>
+        Array.isArray(row) &&
+        row.length === 9 &&
+        row.every(
+          (cell) =>
+            Number.isInteger(cell) &&
+            cell >= 0 &&
+            cell <= 9
+        )
+    )
+  );
+}
+
+// MAIN COMPONENT
 export default function SudokuBoard() {
-  // Generate the first puzzle
+  // GAME SETTINGS
   const [difficulty, setDifficulty] =
     useState<Difficulty>("Medium");
-  const [gameMode, setGameMode] = useState<GameMode>("Classic");
-  const [initialPuzzle, setInitialPuzzle] = useState<SudokuGrid>(
-    fallbackPuzzle.map((row) => [...row])
-  );
 
-  const [solution, setSolution] = useState<SudokuGrid>(
-    fallbackSolution.map((row) => [...row])
-  );
+  const [gameMode, setGameMode] =
+    useState<GameMode>("Classic");
 
-  const [board, setBoard] = useState<SudokuGrid>(
-    initialPuzzle.map((row) => [...row])
-  );
+  // DAILY SUDOKU
+  const [dailyDate, setDailyDate] =
+    useState<string | null>(null);
 
+  const [dailyCompleted, setDailyCompleted] =
+    useState(false);
+
+  // PUZZLE
+  const [initialPuzzle, setInitialPuzzle] =
+    useState<SudokuGrid>(
+      fallbackPuzzle.map((row) => [...row])
+    );
+
+  const [solution, setSolution] =
+    useState<SudokuGrid>(
+      fallbackSolution.map((row) => [...row])
+    );
+
+  const [board, setBoard] =
+    useState<SudokuGrid>(
+      fallbackPuzzle.map((row) => [...row])
+    );
+
+  // SELECTED CELL
   const [selectedCell, setSelectedCell] = useState<{
     row: number;
     col: number;
   } | null>(null);
 
+  // GAME PROGRESS
   const [notesMode, setNotesMode] = useState(false);
-  const [notes, setNotes] = useState<Record<string, number[]>>({});
+
+  const [notes, setNotes] =
+    useState<Record<string, number[]>>({});
+
   const [mistakes, setMistakes] = useState(0);
+
   const [seconds, setSeconds] = useState(0);
+
   const [timeLeft, setTimeLeft] = useState(300);
+
   const [gameOver, setGameOver] = useState(false);
-  const [wrongCells, setWrongCells] = useState<string[]>([]);
+
+  const [wrongCells, setWrongCells] =
+    useState<string[]>([]);
+
   const [isWon, setIsWon] = useState(false);
+
   const [hintsUsed, setHintsUsed] = useState(0);
-  const [dropdownOpen, setDropdownOpen] = useState(false);
+
   const hintsRemaining = 2 - hintsUsed;
 
-  const [stats, setStats] = useState<GameStats>({
-    gamesPlayed: 0,
-    puzzlesCompleted: 0,
-    bestTime: null,
-    totalTime: 0,
-    totalMistakes: 0,
-    currentStreak: 0,
-  });
+  const [dropdownOpen, setDropdownOpen] =
+    useState(false);
 
-  const [isGameLoaded, setIsGameLoaded] = useState(false);
+  // STATISTICS
+  const [stats, setStats] =
+    useState<GameStats>(emptyStats);
+
+  // INITIALIZATION
+  const [isGameLoaded, setIsGameLoaded] =
+    useState(false);
+
   const hasInitialized = useRef(false);
 
+  const hasRecordedCompletion = useRef(false);
+
+  // AVERAGE TIME
   const averageTime =
     stats.puzzlesCompleted > 0
-      ? Math.floor(stats.totalTime / stats.puzzlesCompleted)
+      ? Math.floor(
+          stats.totalTime / stats.puzzlesCompleted
+        )
       : 0;
 
-  // LOAD SAVED STATS AND GAME ONCE
+  // SAVE STATISTICS
+  function saveStats(updatedStats: GameStats) {
+    setStats(updatedStats);
+
+    localStorage.setItem(
+      "sudokuStats",
+      JSON.stringify(updatedStats)
+    );
+  }
+
+  // GET COMPLETED DAILY PUZZLES
+  function getCompletedDailyDates(): string[] {
+    try {
+      return JSON.parse(
+        localStorage.getItem("sudokuDailyCompleted") || "[]"
+      );
+    } catch {
+      return [];
+    }
+  }
+
+  // RESET GAME PROGRESS
+  function resetProgress(newPuzzle: SudokuGrid) {
+    hasRecordedCompletion.current = false;
+
+    setBoard(
+      newPuzzle.map((row) => [...row])
+    );
+
+    setSelectedCell(null);
+
+    setNotesMode(false);
+
+    setNotes({});
+
+    setMistakes(0);
+
+    setSeconds(0);
+
+    setTimeLeft(300);
+
+    setGameOver(false);
+
+    setWrongCells([]);
+
+    setIsWon(false);
+
+    setHintsUsed(0);
+  }
+
+  // START DAILY SUDOKU
+  function startDailyChallenge() {
+    const today = getDailyDate();
+
+    // Generate deterministic daily puzzle
+    const generated = generateSudoku(
+      "Medium",
+      `daily-${today}`
+    );
+
+    setGameMode("Daily Challenge");
+
+    setDifficulty("Medium");
+
+    setDailyDate(today);
+
+    setInitialPuzzle(
+      generated.puzzle.map((row) => [...row])
+    );
+
+    setSolution(
+      generated.solution.map((row) => [...row])
+    );
+
+    resetProgress(generated.puzzle);
+
+    // Check whether today's puzzle is completed
+    const completedDates = getCompletedDailyDates();
+
+    setDailyCompleted(
+      completedDates.includes(today)
+    );
+
+    // Update games played
+    saveStats({
+      ...stats,
+      gamesPlayed: stats.gamesPlayed + 1,
+    });
+  }
+
+  // START NORMAL GAME MODE
+  function startNormalGame(mode: GameMode) {
+    const generated = generateSudoku(difficulty);
+
+    setGameMode(mode);
+
+    setDailyDate(null);
+
+    setDailyCompleted(false);
+
+    setInitialPuzzle(
+      generated.puzzle.map((row) => [...row])
+    );
+
+    setSolution(
+      generated.solution.map((row) => [...row])
+    );
+
+    resetProgress(generated.puzzle);
+
+    saveStats({
+      ...stats,
+      gamesPlayed: stats.gamesPlayed + 1,
+    });
+  }
+
+  // LOAD SAVED STATS AND GAME
   useEffect(() => {
     if (hasInitialized.current) return;
+
     hasInitialized.current = true;
 
-    const savedStats = localStorage.getItem("sudokuStats");
-
+    // LOAD STATISTICS
     let currentStats: GameStats = {
-      gamesPlayed: 0,
-      puzzlesCompleted: 0,
-      bestTime: null,
-      totalTime: 0,
-      totalMistakes: 0,
-      currentStreak: 0,
+      ...emptyStats,
     };
+
+    const savedStats = localStorage.getItem("sudokuStats");
 
     if (savedStats) {
       try {
         currentStats = {
-          ...currentStats,
+          ...emptyStats,
           ...JSON.parse(savedStats),
         };
       } catch {
@@ -138,38 +330,125 @@ export default function SudokuBoard() {
 
     setStats(currentStats);
 
-    const savedGame = localStorage.getItem("sudokuCurrentGame");
+    // LOAD SAVED GAME
+    const savedGame = localStorage.getItem(
+      "sudokuCurrentGame"
+    );
+
     let restoredGame = false;
 
     if (savedGame) {
       try {
-        const parsedGame = JSON.parse(savedGame) as SavedGame;
+        const parsedGame = JSON.parse(
+          savedGame
+        ) as SavedGame;
 
         const isValid =
-          Array.isArray(parsedGame.board) &&
-          Array.isArray(parsedGame.initialPuzzle) &&
-          Array.isArray(parsedGame.solution) &&
-          parsedGame.board.length === 9 &&
-          parsedGame.initialPuzzle.length === 9 &&
-          parsedGame.solution.length === 9 &&
+          isValidGrid(parsedGame.board) &&
+          isValidGrid(parsedGame.initialPuzzle) &&
+          isValidGrid(parsedGame.solution) &&
           parsedGame.notes !== null &&
           typeof parsedGame.notes === "object";
 
         if (isValid) {
-          setBoard(parsedGame.board);
-          setInitialPuzzle(parsedGame.initialPuzzle);
-          setSolution(parsedGame.solution);
-          setNotes(parsedGame.notes);
-          setSeconds(parsedGame.seconds ?? 0);
-          setMistakes(parsedGame.mistakes ?? 0);
-          setDifficulty(parsedGame.difficulty ?? "Medium");
-          setGameOver(parsedGame.gameOver ?? false);
-          setWrongCells(parsedGame.wrongCells ?? []);
-          setIsWon(parsedGame.isWon ?? false);
-          setHintsUsed(parsedGame.hintsUsed ?? 0);
-          setNotesMode(parsedGame.notesMode ?? false);
+          const savedMode =
+            parsedGame.gameMode ?? "Classic";
 
-          restoredGame = true;
+          const today = getDailyDate();
+
+          // CHECK IF SAVED DAILY PUZZLE IS FROM YESTERDAY
+          const oldDailyPuzzle =
+            savedMode === "Daily Challenge" &&
+            parsedGame.dailyDate !== today;
+
+          if (oldDailyPuzzle) {
+            // Generate today's puzzle
+            const generated = generateSudoku(
+              "Medium",
+              `daily-${today}`
+            );
+
+            setGameMode("Daily Challenge");
+
+            setDailyDate(today);
+
+            setDifficulty("Medium");
+
+            setInitialPuzzle(
+              generated.puzzle.map((row) => [...row])
+            );
+
+            setSolution(
+              generated.solution.map((row) => [...row])
+            );
+
+            resetProgress(generated.puzzle);
+
+            const completedDates =
+              getCompletedDailyDates();
+
+            setDailyCompleted(
+              completedDates.includes(today)
+            );
+
+            currentStats = {
+              ...currentStats,
+              gamesPlayed: currentStats.gamesPlayed + 1,
+            };
+
+            setStats(currentStats);
+
+            localStorage.setItem(
+              "sudokuStats",
+              JSON.stringify(currentStats)
+            );
+          } else {
+            // RESTORE SAVED GAME
+            setBoard(parsedGame.board);
+
+            setInitialPuzzle(parsedGame.initialPuzzle);
+
+            setSolution(parsedGame.solution);
+
+            setNotes(parsedGame.notes);
+
+            setSeconds(parsedGame.seconds ?? 0);
+
+            setTimeLeft(parsedGame.timeLeft ?? 300);
+
+            setMistakes(parsedGame.mistakes ?? 0);
+
+            setDifficulty(parsedGame.difficulty ?? "Medium");
+
+            setGameOver(parsedGame.gameOver ?? false);
+
+            setWrongCells(parsedGame.wrongCells ?? []);
+
+            setIsWon(parsedGame.isWon ?? false);
+
+            setHintsUsed(parsedGame.hintsUsed ?? 0);
+
+            setNotesMode(parsedGame.notesMode ?? false);
+
+            setGameMode(savedMode);
+
+            setDailyDate(parsedGame.dailyDate ?? null);
+
+            hasRecordedCompletion.current =
+              parsedGame.isWon ?? false;
+
+            // RESTORE DAILY COMPLETION STATUS
+            if (savedMode === "Daily Challenge") {
+              const completedDates =
+                getCompletedDailyDates();
+
+              setDailyCompleted(
+                completedDates.includes(today)
+              );
+            }
+
+            restoredGame = true;
+          }
         } else {
           localStorage.removeItem("sudokuCurrentGame");
         }
@@ -178,7 +457,8 @@ export default function SudokuBoard() {
       }
     }
 
-    if (!restoredGame) {
+    // GENERATE FIRST NORMAL PUZZLE IF NO GAME EXISTS
+    if (!restoredGame && !savedGame) {
       const generated = generateSudoku("Medium");
 
       setInitialPuzzle(
@@ -193,22 +473,23 @@ export default function SudokuBoard() {
         generated.puzzle.map((row) => [...row])
       );
 
-      const updatedStats = {
+      currentStats = {
         ...currentStats,
         gamesPlayed: currentStats.gamesPlayed + 1,
       };
 
-      setStats(updatedStats);
+      setStats(currentStats);
+
       localStorage.setItem(
         "sudokuStats",
-        JSON.stringify(updatedStats)
+        JSON.stringify(currentStats)
       );
     }
 
     setIsGameLoaded(true);
   }, []);
 
-  // SAVE GAME AUTOMATICALLY WHEN PROGRESS CHANGES
+  // SAVE GAME AUTOMATICALLY
   useEffect(() => {
     if (!isGameLoaded) return;
 
@@ -218,6 +499,7 @@ export default function SudokuBoard() {
       solution,
       notes,
       seconds,
+      timeLeft,
       mistakes,
       difficulty,
       gameOver,
@@ -225,6 +507,8 @@ export default function SudokuBoard() {
       isWon,
       hintsUsed,
       notesMode,
+      gameMode,
+      dailyDate,
     };
 
     localStorage.setItem(
@@ -238,6 +522,7 @@ export default function SudokuBoard() {
     solution,
     notes,
     seconds,
+    timeLeft,
     mistakes,
     difficulty,
     gameOver,
@@ -245,6 +530,8 @@ export default function SudokuBoard() {
     isWon,
     hintsUsed,
     notesMode,
+    gameMode,
+    dailyDate,
   ]);
 
   // TIMER
@@ -260,10 +547,23 @@ export default function SudokuBoard() {
 
   // TIME ATTACK COUNTDOWN
   useEffect(() => {
-    if (gameMode !== "Time Attack" || gameOver || isWon) return;
+    if (
+      !isGameLoaded ||
+      gameMode !== "Time Attack" ||
+      gameOver ||
+      isWon
+    ) {
+      return;
+    }
 
     if (timeLeft <= 0) {
       setGameOver(true);
+
+      saveStats({
+        ...stats,
+        currentStreak: 0,
+      });
+
       return;
     }
 
@@ -272,36 +572,49 @@ export default function SudokuBoard() {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [gameMode, gameOver, isWon, timeLeft]);
+  }, [
+    isGameLoaded,
+    gameMode,
+    gameOver,
+    isWon,
+    timeLeft,
+    stats,
+  ]);
+
+  // CHECK FOR NEW DAILY PUZZLE
+  useEffect(() => {
+    if (
+      !isGameLoaded ||
+      gameMode !== "Daily Challenge"
+    ) {
+      return;
+    }
+
+    const interval = setInterval(() => {
+      const today = getDailyDate();
+
+      if (dailyDate !== today) {
+        startDailyChallenge();
+      }
+    }, 30000);
+
+    return () => clearInterval(interval);
+  }, [
+    isGameLoaded,
+    gameMode,
+    dailyDate,
+    stats,
+  ]);
 
   // FORMAT TIME
   function formatTime() {
     const minutes = Math.floor(seconds / 60);
+
     const remainingSeconds = seconds % 60;
 
     return `${String(minutes).padStart(2, "0")}:${String(
       remainingSeconds
     ).padStart(2, "0")}`;
-  }
-
-  function saveStats(updatedStats: GameStats) {
-    setStats(updatedStats);
-    localStorage.setItem("sudokuStats", JSON.stringify(updatedStats));
-  }
-
-  // RESET GAME PROGRESS
-  function resetProgress(newPuzzle: SudokuGrid) {
-    setBoard(newPuzzle.map((row) => [...row]));
-    setSelectedCell(null);
-    setNotesMode(false);
-    setNotes({});
-    setMistakes(0);
-    setSeconds(0);
-    setTimeLeft(300);
-    setGameOver(false);
-    setWrongCells([]);
-    setIsWon(false);
-    setHintsUsed(0);
   }
 
   // RESTART CURRENT PUZZLE
@@ -311,6 +624,12 @@ export default function SudokuBoard() {
 
   // GENERATE NEW PUZZLE
   function newPuzzle() {
+    // Daily Sudoku cannot generate another puzzle
+    if (gameMode === "Daily Challenge") {
+      restartGame();
+      return;
+    }
+
     const generated = generateSudoku(difficulty);
 
     setInitialPuzzle(
@@ -322,16 +641,17 @@ export default function SudokuBoard() {
     );
 
     resetProgress(generated.puzzle);
-    const updatedStats = {
+
+    saveStats({
       ...stats,
       gamesPlayed: stats.gamesPlayed + 1,
-    };
-
-    saveStats(updatedStats);
+    });
   }
 
   // CHANGE DIFFICULTY
   function changeDifficulty(value: Difficulty) {
+    if (gameMode === "Daily Challenge") return;
+
     setDifficulty(value);
 
     const generated = generateSudoku(value);
@@ -345,12 +665,11 @@ export default function SudokuBoard() {
     );
 
     resetProgress(generated.puzzle);
-    const updatedStats = {
+
+    saveStats({
       ...stats,
       gamesPlayed: stats.gamesPlayed + 1,
-    };
-
-    saveStats(updatedStats);
+    });
   }
 
   // CHECK IF DIGIT IS COMPLETED
@@ -371,34 +690,78 @@ export default function SudokuBoard() {
     return count === 9;
   }
 
-// CHECK VICTORY
+  // CHECK VICTORY
   function checkVictory(updatedBoard: SudokuGrid) {
-    if (gameOver || (gameMode !== "Zen" && mistakes >= 3)) return;
+    if (
+      gameOver ||
+      hasRecordedCompletion.current ||
+      (gameMode !== "Zen" && mistakes >= 3)
+    ) {
+      return;
+    }
 
-    const completed = updatedBoard.every((row, rowIndex) =>
-      row.every(
-        (cell, colIndex) =>
-          cell !== 0 &&
-          cell === solution[rowIndex][colIndex]
-      )
+    const completed = updatedBoard.every(
+      (row, rowIndex) =>
+        row.every(
+          (cell, colIndex) =>
+            cell !== 0 &&
+            cell === solution[rowIndex][colIndex]
+        )
     );
 
-    if (completed) {
-      setIsWon(true);
+    if (!completed) return;
 
-      const updatedStats: GameStats = {
-        ...stats,
-        puzzlesCompleted: stats.puzzlesCompleted + 1,
-        bestTime:
-          stats.bestTime === null
-            ? seconds
-            : Math.min(stats.bestTime, seconds),
-        totalTime: stats.totalTime + seconds,
-        currentStreak: stats.currentStreak + 1,
-      };
+    hasRecordedCompletion.current = true;
 
-      saveStats(updatedStats);
+    setIsWon(true);
+
+    const isDaily = gameMode === "Daily Challenge";
+
+    const today = dailyDate || getDailyDate();
+
+    const completedDates = getCompletedDailyDates();
+
+    const alreadyCompleted =
+      isDaily && completedDates.includes(today);
+
+    // CHECK DAILY COMPLETION
+    if (isDaily && !alreadyCompleted) {
+      completedDates.push(today);
+
+      localStorage.setItem(
+        "sudokuDailyCompleted",
+        JSON.stringify(completedDates)
+      );
+
+      setDailyCompleted(true);
     }
+
+    // PREVENT DUPLICATE DAILY REWARDS
+    if (alreadyCompleted) return;
+
+    const updatedStats: GameStats = {
+      ...stats,
+
+      puzzlesCompleted:
+        stats.puzzlesCompleted + 1,
+
+      dailyPuzzlesCompleted:
+        (stats.dailyPuzzlesCompleted || 0) +
+        (isDaily ? 1 : 0),
+
+      bestTime:
+        stats.bestTime === null
+          ? seconds
+          : Math.min(stats.bestTime, seconds),
+
+      totalTime:
+        stats.totalTime + seconds,
+
+      currentStreak:
+        stats.currentStreak + 1,
+    };
+
+    saveStats(updatedStats);
   }
 
   // ENTER NUMBER
@@ -417,6 +780,7 @@ export default function SudokuBoard() {
 
       setNotes((prev) => ({
         ...prev,
+
         [key]: existingNotes.includes(number)
           ? existingNotes.filter((n) => n !== number)
           : [...existingNotes, number],
@@ -428,6 +792,7 @@ export default function SudokuBoard() {
     if (board[row][col] === number) return;
 
     const updatedBoard = board.map((r) => [...r]);
+
     updatedBoard[row][col] = number;
 
     setBoard(updatedBoard);
@@ -437,25 +802,34 @@ export default function SudokuBoard() {
       [key]: [],
     }));
 
+    // CHECK MISTAKES
     if (number !== solution[row][col]) {
       setWrongCells((prev) =>
-        prev.includes(key) ? prev : [...prev, key]
+        prev.includes(key)
+          ? prev
+          : [...prev, key]
       );
 
       const updatedMistakes = mistakes + 1;
+
       setMistakes(updatedMistakes);
+
       saveStats({
         ...stats,
         totalMistakes: stats.totalMistakes + 1,
       });
 
-      if (gameMode !== "Zen" && updatedMistakes >= 3) {
+      if (
+        gameMode !== "Zen" &&
+        updatedMistakes >= 3
+      ) {
         setGameOver(true);
       }
     } else {
       setWrongCells((prev) =>
         prev.filter((cell) => cell !== key)
       );
+
       checkVictory(updatedBoard);
     }
   }
@@ -470,9 +844,15 @@ export default function SudokuBoard() {
 
     const key = `${row}-${col}`;
 
-    if (board[row][col] === 0 && !notes[key]?.length) return;
+    if (
+      board[row][col] === 0 &&
+      !notes[key]?.length
+    ) {
+      return;
+    }
 
     const updatedBoard = board.map((r) => [...r]);
+
     updatedBoard[row][col] = 0;
 
     setBoard(updatedBoard);
@@ -489,7 +869,12 @@ export default function SudokuBoard() {
 
   // GIVE HINT
   function giveHint() {
-    if (!selectedCell || gameOver || isWon || hintsUsed >= 2) {
+    if (
+      !selectedCell ||
+      gameOver ||
+      isWon ||
+      hintsUsed >= 2
+    ) {
       return;
     }
 
@@ -502,6 +887,7 @@ export default function SudokuBoard() {
     const key = `${row}-${col}`;
 
     const updatedBoard = board.map((r) => [...r]);
+
     updatedBoard[row][col] = solution[row][col];
 
     setBoard(updatedBoard);
@@ -520,66 +906,135 @@ export default function SudokuBoard() {
     checkVictory(updatedBoard);
   }
 
+  // RENDER
   return (
     <div className="game-container">
 
       {/* HEADER */}
       <div className="game-header">
         <span>CLASSIC SUDOKU</span>
+
         <h1>Find your focus.</h1>
+
         <p>Take your time. One cell at a time.</p>
       </div>
+
       {/* GAME MODE SELECTOR */}
       <div className="game-mode-selector">
-        {(["Classic", "Zen", "Time Attack", "Daily Challenge"] as GameMode[]).map((mode) => (
+        {(
+          [
+            "Classic",
+            "Zen",
+            "Time Attack",
+            "Daily Challenge",
+          ] as GameMode[]
+        ).map((mode) => (
           <button
             key={mode}
-            className={gameMode === mode ? "active-mode" : ""}
-            onClick={() => setGameMode(mode)}
+            className={
+              gameMode === mode
+                ? "active-mode"
+                : ""
+            }
+            onClick={() => {
+              if (mode === "Daily Challenge") {
+                startDailyChallenge();
+              } else if (mode !== gameMode) {
+                startNormalGame(mode);
+              }
+            }}
           >
             {mode}
           </button>
         ))}
       </div>
+
+      {/* DAILY SUDOKU INFORMATION */}
+      {gameMode === "Daily Challenge" && (
+        <div className="daily-info">
+          <h3>✦ Daily Sudoku</h3>
+
+          <p>{dailyDate}</p>
+
+          <span>
+            {dailyCompleted
+              ? "✓ Today's puzzle completed"
+              : "Complete today's challenge!"}
+          </span>
+        </div>
+      )}
+
       {/* GAME INFORMATION */}
       <div className="game-info">
-        <div className="difficulty-dropdown">
-        <button
-            className={`difficulty-trigger ${dropdownOpen ? "dropdown-active" : ""}`}
-            onClick={() => setDropdownOpen(!dropdownOpen)}
-        >
-            {difficulty}
-            <span className={dropdownOpen ? "arrow-up" : ""}>⌄</span>
-        </button>
 
-        {dropdownOpen && (
-            <div className="difficulty-options">
-            {(["Easy", "Medium", "Hard"] as Difficulty[]).map((level) => (
-                <button
-                key={level}
-                className={difficulty === level ? "selected-difficulty" : ""}
-                onClick={() => {
-                    changeDifficulty(level);
-                    setDropdownOpen(false);
-                }}
-                >
-                {level}
-                </button>
-            ))}
-            </div>
-        )}
+        {/* DIFFICULTY DROPDOWN */}
+        <div className="difficulty-dropdown">
+          <button
+            className={`difficulty-trigger ${
+              dropdownOpen ? "dropdown-active" : ""
+            }`}
+            onClick={() =>
+              setDropdownOpen(!dropdownOpen)
+            }
+            disabled={gameMode === "Daily Challenge"}
+          >
+            {gameMode === "Daily Challenge"
+              ? "Medium"
+              : difficulty}
+
+            <span
+              className={
+                dropdownOpen ? "arrow-up" : ""
+              }
+            >
+              ⌄
+            </span>
+          </button>
+
+          {dropdownOpen &&
+            gameMode !== "Daily Challenge" && (
+              <div className="difficulty-options">
+                {(
+                  ["Easy", "Medium", "Hard"] as Difficulty[]
+                ).map((level) => (
+                  <button
+                    key={level}
+                    className={
+                      difficulty === level
+                        ? "selected-difficulty"
+                        : ""
+                    }
+                    onClick={() => {
+                      changeDifficulty(level);
+                      setDropdownOpen(false);
+                    }}
+                  >
+                    {level}
+                  </button>
+                ))}
+              </div>
+            )}
         </div>
 
+        {/* MISTAKES */}
         <div>
           <span>MISTAKES</span>
           <strong>{mistakes} / 3</strong>
         </div>
 
+        {/* TIMER */}
         <div>
-          <span>{gameMode === "Time Attack" ? "TIME LEFT" : "TIME"}</span>
+          <span>
+            {gameMode === "Time Attack"
+              ? "TIME LEFT"
+              : "TIME"}
+          </span>
+
           <strong>
             {gameMode === "Time Attack"
-              ? `${Math.floor(timeLeft / 60)}:${String(timeLeft % 60).padStart(2, "0")}`
+              ? `${Math.floor(timeLeft / 60)}:${String(
+                  timeLeft % 60
+                ).padStart(2, "0")}`
               : formatTime()}
           </strong>
         </div>
@@ -587,25 +1042,20 @@ export default function SudokuBoard() {
 
       {/* GAME STATISTICS */}
       <div className="game-statistics">
+
         <h2>Your Statistics</h2>
+
         <button
           className="reset-stats-button"
           onClick={() => {
-            const emptyStats: GameStats = {
-              gamesPlayed: 0,
-              puzzlesCompleted: 0,
-              bestTime: null,
-              totalTime: 0,
-              totalMistakes: 0,
-              currentStreak: 0,
-            };
-
-            saveStats(emptyStats);
+            saveStats({ ...emptyStats });
           }}
         >
           Reset Statistics
         </button>
+
         <div className="stats-grid">
+
           <div className="stat-card">
             <span>Games Played</span>
             <strong>{stats.gamesPlayed}</strong>
@@ -618,15 +1068,21 @@ export default function SudokuBoard() {
 
           <div className="stat-card">
             <span>Best Time</span>
+
             <strong>
               {stats.bestTime !== null
-                ? `${Math.floor(stats.bestTime / 60)}:${String(stats.bestTime % 60).padStart(2, "0")}`
+                ? `${Math.floor(
+                    stats.bestTime / 60
+                  )}:${String(
+                    stats.bestTime % 60
+                  ).padStart(2, "0")}`
                 : "--:--"}
             </strong>
           </div>
 
           <div className="stat-card">
             <span>Average Time</span>
+
             <strong>
               {Math.floor(averageTime / 60)}:
               {String(averageTime % 60).padStart(2, "0")}
@@ -637,6 +1093,7 @@ export default function SudokuBoard() {
             <span>Total Mistakes</span>
             <strong>{stats.totalMistakes}</strong>
           </div>
+
         </div>
       </div>
 
@@ -653,17 +1110,21 @@ export default function SudokuBoard() {
             const isFixed =
               initialPuzzle[rowIndex][colIndex] !== 0;
 
-            const isWrong = wrongCells.includes(key);
+            const isWrong =
+              wrongCells.includes(key);
 
             const isSameNumber =
               selectedCell !== null &&
               cell !== 0 &&
-              board[selectedCell.row][selectedCell.col] === cell;
+              board[selectedCell.row][
+                selectedCell.col
+              ] === cell;
 
             const cellNotes = notes[key] || [];
 
             const isDigitComplete =
-              cell !== 0 && isDigitCompleted(cell);
+              cell !== 0 &&
+              isDigitCompleted(cell);
 
             return (
               <button
@@ -676,12 +1137,14 @@ export default function SudokuBoard() {
                   ${isWrong ? "wrong-cell" : ""}
                   ${isDigitComplete ? "completed-digit" : ""}
                   ${
-                    rowIndex % 3 === 2 && rowIndex !== 8
+                    rowIndex % 3 === 2 &&
+                    rowIndex !== 8
                       ? "bottom-border"
                       : ""
                   }
                   ${
-                    colIndex % 3 === 2 && colIndex !== 8
+                    colIndex % 3 === 2 &&
+                    colIndex !== 8
                       ? "right-border"
                       : ""
                   }
@@ -711,13 +1174,15 @@ export default function SudokuBoard() {
                       pointerEvents: "none",
                     }}
                   >
-                    {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(
-                      (number) => (
-                        <span key={number}>
-                          {cellNotes.includes(number) ? number : ""}
-                        </span>
-                      )
-                    )}
+                    {[
+                      1, 2, 3, 4, 5, 6, 7, 8, 9,
+                    ].map((number) => (
+                      <span key={number}>
+                        {cellNotes.includes(number)
+                          ? number
+                          : ""}
+                      </span>
+                    ))}
                   </span>
                 )}
               </button>
@@ -728,15 +1193,24 @@ export default function SudokuBoard() {
 
       {/* NUMBER PAD */}
       <div className="number-pad">
-        {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((number) => {
-          const completed = isDigitCompleted(number);
+        {[
+          1, 2, 3, 4, 5, 6, 7, 8, 9,
+        ].map((number) => {
+          const completed =
+            isDigitCompleted(number);
 
           return (
             <button
               key={number}
-              className={completed ? "completed-number" : ""}
+              className={
+                completed ? "completed-number" : ""
+              }
               onClick={() => enterNumber(number)}
-              disabled={gameOver || isWon || completed}
+              disabled={
+                gameOver ||
+                isWon ||
+                completed
+              }
             >
               {number}
             </button>
@@ -748,8 +1222,12 @@ export default function SudokuBoard() {
       <div className="game-controls">
 
         <button
-          className={notesMode ? "active-control" : ""}
-          onClick={() => setNotesMode(!notesMode)}
+          className={
+            notesMode ? "active-control" : ""
+          }
+          onClick={() =>
+            setNotesMode(!notesMode)
+          }
           disabled={gameOver || isWon}
         >
           Notes
@@ -764,11 +1242,15 @@ export default function SudokuBoard() {
         </button>
 
         <button
-            className="hint-button"
-            onClick={giveHint}
-            disabled={gameOver || isWon || hintsRemaining === 0}
+          className="hint-button"
+          onClick={giveHint}
+          disabled={
+            gameOver ||
+            isWon ||
+            hintsRemaining === 0
+          }
         >
-            💡 Hint ({hintsRemaining} left)
+          💡({hintsRemaining})
         </button>
 
         <button
@@ -782,7 +1264,7 @@ export default function SudokuBoard() {
           className="restart-button"
           onClick={newPuzzle}
         >
-          + New Puzzle
+          New Puzzle
         </button>
 
       </div>
@@ -790,30 +1272,50 @@ export default function SudokuBoard() {
       {/* GAME OVER */}
       {gameOver && (
         <div className="game-over-message">
+
           <h2>Game Over</h2>
+
           <p>
             {gameMode === "Time Attack"
               ? "Time is up!"
               : "You've reached your 3-mistake limit."}
           </p>
+
           <p>Time played: {formatTime()}</p>
-          <button onClick={restartGame}>Try Again</button>
+
+          <button onClick={restartGame}>
+            Try Again
+          </button>
+
         </div>
       )}
 
       {/* VICTORY SCREEN */}
       {isWon && (
         <div className="victory-message">
+
           <div className="victory-icon">✦</div>
+
           <h2>Puzzle Complete!</h2>
-          <p>Beautifully done. Every number found its place.</p>
+
+          <p>
+            Every number found its place
+          </p>
 
           <div className="victory-time">
+
             <span>YOUR COMPLETION TIME</span>
+
             <strong>{formatTime()}</strong>
+
           </div>
 
-          <button onClick={newPuzzle}>Play Another Puzzle</button>
+          {gameMode === "Daily Challenge" && (
+            <p>
+              ✦ Daily challenge completed!
+            </p>
+          )}
+
         </div>
       )}
 

@@ -1,5 +1,3 @@
-// src/components/game/sudokuGenerator.ts
-
 export type SudokuGrid = number[][];
 
 export type Difficulty = "Easy" | "Medium" | "Hard";
@@ -9,14 +7,41 @@ function createEmptyBoard(): SudokuGrid {
   return Array.from({ length: 9 }, () => Array(9).fill(0));
 }
 
-// Shuffle an array randomly
-function shuffleArray<T>(array: T[]): T[] {
+// Create a deterministic random generator using a seed
+function createSeededRandom(seed: string): () => number {
+  let hash = 0;
+
+  for (let i = 0; i < seed.length; i++) {
+    hash = (hash * 31 + seed.charCodeAt(i)) | 0;
+  }
+
+  let state = hash >>> 0;
+
+  return function () {
+    state = (state + 0x6D2B79F5) | 0;
+
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+
+    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Shuffle an array
+function shuffleArray<T>(
+  array: T[],
+  random: () => number = Math.random
+): T[] {
   const shuffled = [...array];
 
   for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(random() * (i + 1));
 
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    [shuffled[i], shuffled[j]] = [
+      shuffled[j],
+      shuffled[i],
+    ];
   }
 
   return shuffled;
@@ -29,17 +54,11 @@ function isValid(
   col: number,
   number: number
 ): boolean {
-  // Check row
   for (let i = 0; i < 9; i++) {
     if (board[row][i] === number) return false;
-  }
-
-  // Check column
-  for (let i = 0; i < 9; i++) {
     if (board[i][col] === number) return false;
   }
 
-  // Check 3x3 box
   const startRow = Math.floor(row / 3) * 3;
   const startCol = Math.floor(col / 3) * 3;
 
@@ -53,16 +72,19 @@ function isValid(
 }
 
 // Generate a complete valid Sudoku solution
-export function generateSolvedBoard(): SudokuGrid {
+export function generateSolvedBoard(
+  random: () => number = Math.random
+): SudokuGrid {
   const board = createEmptyBoard();
 
   function solve(): boolean {
     for (let row = 0; row < 9; row++) {
       for (let col = 0; col < 9; col++) {
         if (board[row][col] === 0) {
-          const numbers = shuffleArray([
-            1, 2, 3, 4, 5, 6, 7, 8, 9,
-          ]);
+          const numbers = shuffleArray(
+            [1, 2, 3, 4, 5, 6, 7, 8, 9],
+            random
+          );
 
           for (const number of numbers) {
             if (isValid(board, row, col, number)) {
@@ -87,7 +109,7 @@ export function generateSolvedBoard(): SudokuGrid {
   return board;
 }
 
-// Count the number of possible solutions
+// Count possible solutions
 function countSolutions(
   board: SudokuGrid,
   limit = 2
@@ -126,15 +148,17 @@ function countSolutions(
   return count;
 }
 
-// Remove numbers while keeping one unique solution
+// Remove numbers from the solved board
 function createPuzzle(
   solvedBoard: SudokuGrid,
-  cluesToKeep: number
+  cluesToKeep: number,
+  random: () => number
 ): SudokuGrid {
   const puzzle = solvedBoard.map((row) => [...row]);
 
   const positions = shuffleArray(
-    Array.from({ length: 81 }, (_, index) => index)
+    Array.from({ length: 81 }, (_, index) => index),
+    random
   );
 
   const cluesToRemove = 81 - cluesToKeep;
@@ -151,14 +175,19 @@ function createPuzzle(
   return puzzle;
 }
 
-// Generate a new puzzle based on difficulty
+// Generate Sudoku based on difficulty and optional seed
 export function generateSudoku(
-  difficulty: Difficulty = "Medium"
+  difficulty: Difficulty = "Medium",
+  seed?: string
 ): {
   puzzle: SudokuGrid;
   solution: SudokuGrid;
 } {
-  const solution = generateSolvedBoard();
+  const random = seed
+    ? createSeededRandom(seed)
+    : Math.random;
+
+  const solution = generateSolvedBoard(random);
 
   let cluesToKeep: number;
 
@@ -171,11 +200,19 @@ export function generateSudoku(
       cluesToKeep = 16;
       break;
 
+    case "Medium":
+      cluesToKeep = 30;
+      break;
+
     default:
       cluesToKeep = 25;
   }
 
-  const puzzle = createPuzzle(solution, cluesToKeep);
+  const puzzle = createPuzzle(
+    solution,
+    cluesToKeep,
+    random
+  );
 
   return {
     puzzle,

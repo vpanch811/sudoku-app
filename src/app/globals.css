@@ -692,13 +692,13 @@ button {
   margin: auto;
   text-align: center;
   display: grid;
-  grid-template-columns: minmax(0, 560px) minmax(320px, 420px);
+  grid-template-columns: minmax(0, 560px) minmax(200px, 420px);
   grid-template-areas:
     "board header"
     "board info"
     "board numbers"
     "board controls";
-  gap: 8px 30px;
+  gap: 0px 30px;
   align-items: center;
   justify-content: center;
 }
@@ -726,7 +726,7 @@ button {
   justify-content: space-around;
   background: white;
   border-radius: 16px;
-  padding: 18px;
+  padding: 8px;
   margin: 30px 0;
   box-shadow: 4px 4px 12px #e4e2db;
 }
@@ -929,8 +929,7 @@ button {
 }
 /* GAME OVER */
 .game-over-message {
-  margin-top: 25px;
-  padding: 25px;
+  padding: 20px;
   background: #f8e3df;
   border-radius: 16px;
   color: #9f5148;
@@ -938,11 +937,12 @@ button {
 
 .game-over-message h2 {
   font-family: 'Playfair Display', serif;
+  font-size: 35px;
   margin-bottom: 8px;
 }
 
 .game-over-message p {
-  font-size: 13px;
+  font-size: 20px;
   margin-top: 5px;
 }
 /* COMPLETED DIGIT HIGHLIGHT */
@@ -955,24 +955,19 @@ button {
 }
 /* VICTORY SCREEN */
 .victory-message {
-  margin-top: 28px;
-  padding: 32px 24px;
+  padding: 10px 20px;
   text-align: center;
-  background: #e8eee5;
-  border: 1px solid #cbd8c8;
+  background: #c9e5bb;
+  border: 1px solid #849d7e;
   border-radius: 20px;
   color: #26372b;
   animation: victoryAppear 0.4s ease-out;
 }
 
-.victory-icon {
-  font-size: 38px;
-  margin-bottom: 10px;
-}
 
 .victory-message h2 {
   font-size: 26px;
-  margin-bottom: 10px;
+  margin-bottom: 5px;
 }
 
 .victory-message p {
@@ -984,8 +979,9 @@ button {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 16px;
+  padding: 8px;
   background: #f8faf6;
+  margin-bottom: 10px;
   border-radius: 12px;
 }
 
@@ -1060,6 +1056,7 @@ button {
   background: #ffffff;
   color: inherit;
   border: 1px solid transparent;
+  padding: 8px 20px;
   transition: all 0.2s ease;
 }
 
@@ -1286,7 +1283,7 @@ button {
   justify-content: center;
   flex-wrap: wrap;
   gap: 12px;
-  margin: 25px 0;
+  margin: 15px 0;
 }
 
 .game-mode-selector button {
@@ -1309,14 +1306,9 @@ button {
 .game-mode-selector button:hover {
   transform: translateY(-2px);
 }
-
-/* =========================================
-   MOBILE GAME LAYOUT - ELEMENT ORDER
-   ========================================= */
-
+/* mobile */
 @media screen and (max-width: 767px) {
 
-  /* Main game container */
   .game-container {
     display: flex !important;
     flex-direction: column !important;
@@ -1328,7 +1320,6 @@ button {
     margin: 0 auto !important;
   }
 
-  /* 1. Game mode selector */
   .game-mode-selector,
   .game-modes,
   .mode-selector {
@@ -1341,7 +1332,6 @@ button {
     margin: 12px auto 16px !important;
   }
 
-  /* 2. Difficulty, timer and mistakes */
   .game-info,
   .game-header,
   .game-status {
@@ -1351,7 +1341,6 @@ button {
     margin: 0 auto 18px !important;
   }
 
-  /* 3. Sudoku board */
   .sudoku-board {
     order: 3 !important;
     width: min(94vw, 460px) !important;
@@ -1362,7 +1351,6 @@ button {
     margin: 0 auto 14px !important;
   }
 
-  /* 4. Number pad */
   .number-pad {
     order: 4 !important;
     width: min(94vw, 460px) !important;
@@ -1378,7 +1366,6 @@ button {
     padding: 5px !important;
   }
 
-  /* 5. Notes, eraser, hints, restart, new puzzle */
   .game-controls {
     order: 5 !important;
     width: 100% !important;
