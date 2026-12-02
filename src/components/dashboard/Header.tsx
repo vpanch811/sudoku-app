@@ -1,6 +1,19 @@
-import { Grid3X3, Settings, UserRound } from "lucide-react";
+"use client";
+
+import { useState } from "react";
+import { Grid3X3, Settings, UserRound, X } from "lucide-react";
+import { useSettings } from "@/components/SettingsContext";
 
 export default function Header() {
+  const [showSettings, setShowSettings] = useState(false);
+
+  const {
+    darkMode,
+    highlighting,
+    toggleDarkMode,
+    toggleHighlighting,
+  } = useSettings();
+
   return (
     <header className="header">
       <div className="logo">
@@ -15,13 +28,64 @@ export default function Header() {
       </nav>
 
       <div className="header-actions">
-        <button aria-label="Settings">
-          <Settings size={20} />
+        <button
+          aria-label="Settings"
+          onClick={() => setShowSettings((previous) => !previous)}
+        >
+          {showSettings ? <X size={20} /> : <Settings size={20} />}
         </button>
+
         <button aria-label="Profile">
           <UserRound size={20} />
         </button>
       </div>
+
+      {showSettings && (
+        <div className="settings-panel">
+          <div className="settings-panel-header">
+            <h3>Settings</h3>
+            <button
+              className="settings-close"
+              aria-label="Close settings"
+              onClick={() => setShowSettings(false)}
+            >
+              <X size={18} />
+            </button>
+          </div>
+
+          <div className="setting-option">
+            <div>
+              <h4>Dark Mode</h4>
+              <p>Switch to a darker appearance</p>
+            </div>
+
+            <label className="setting-switch">
+              <input
+                type="checkbox"
+                checked={darkMode}
+                onChange={toggleDarkMode}
+              />
+              <span className="setting-slider" />
+            </label>
+          </div>
+
+          <div className="setting-option">
+            <div>
+              <h4>Cell Highlighting</h4>
+              <p>Highlight related cells and numbers</p>
+            </div>
+
+            <label className="setting-switch">
+              <input
+                type="checkbox"
+                checked={highlighting}
+                onChange={toggleHighlighting}
+              />
+              <span className="setting-slider" />
+            </label>
+          </div>
+        </div>
+      )}
     </header>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { useSettings } from "@/components/SettingsContext";
 
 import { useState, useEffect, useRef } from "react";
 
@@ -107,6 +108,7 @@ function isValidGrid(grid: SudokuGrid): boolean {
 // MAIN COMPONENT
 export default function SudokuBoard() {
   // GAME SETTINGS
+  const { highlighting } = useSettings();
   const [difficulty, setDifficulty] =
     useState<Difficulty>("Medium");
 
@@ -942,9 +944,24 @@ return (
               wrongCells.includes(key);
 
             const isSameNumber =
+              highlighting &&
               selectedCell !== null &&
               cell !== 0 &&
               board[selectedCell.row][selectedCell.col] === cell;
+
+            const isRelated =
+              highlighting &&
+              selectedCell !== null &&
+              (
+                rowIndex === selectedCell.row ||
+                colIndex === selectedCell.col ||
+                (
+                  Math.floor(rowIndex / 3) === Math.floor(selectedCell.row / 3) &&
+                  Math.floor(colIndex / 3) === Math.floor(selectedCell.col / 3)
+                )
+              );
+
+            const showSelected = highlighting && isSelected;
 
             const cellNotes = notes[key] || [];
 
@@ -957,7 +974,8 @@ return (
                 className={`
                   sudoku-cell
                   ${isFixed ? "fixed-cell" : ""}
-                  ${isSelected ? "selected-cell" : ""}
+                  ${showSelected ? "selected-cell" : ""}
+                  ${isRelated && !isSelected && !isSameNumber ? "related-cell" : ""}
                   ${isSameNumber ? "same-number" : ""}
                   ${isWrong ? "wrong-cell" : ""}
                   ${isDigitComplete ? "completed-digit" : ""}

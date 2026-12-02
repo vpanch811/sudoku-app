@@ -28,10 +28,6 @@ export default function StreakCalendar() {
           <p>You're building a wonderful habit. Keep going!</p>
         </div>
 
-        <div className="streak-icon">
-          <Flame size={23} />
-        </div>
-
       </div>
 
       {/* Weekly Activity */}
@@ -59,7 +55,6 @@ export default function StreakCalendar() {
 
       {/* Footer */}
       <div className="weekly-progress-footer">
-        <Trophy size={17} />
         <span>
           You've solved {days.reduce((total, item) => total + item.boards, 0)} puzzles this week!
         </span>

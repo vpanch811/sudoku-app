@@ -1675,5 +1675,486 @@ button {
     max-width: 100%;
     text-align: center;
   }
+}
 
+/* SETTINGS PANEL */
+
+.header {
+  position: relative;
+}
+
+.settings-panel {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  width: 320px;
+  padding: 22px;
+  background: var(--white);
+  border: 1px solid #e5e5df;
+  border-radius: 14px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+  z-index: 100;
+}
+
+.settings-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.settings-panel-header h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.settings-close {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.setting-option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0;
+  border-top: 1px solid #eaeae5;
+}
+
+.setting-option h4 {
+  margin: 0 0 5px;
+  font-size: 14px;
+}
+
+.setting-option p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Toggle switch */
+
+.setting-switch {
+  position: relative;
+  display: inline-block;
+  width: 42px;
+  height: 23px;
+  flex-shrink: 0;
+}
+
+.setting-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.setting-slider {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  background: #ccc;
+  border-radius: 20px;
+  transition: 0.3s;
+}
+
+.setting-slider::before {
+  content: "";
+  position: absolute;
+  width: 17px;
+  height: 17px;
+  left: 3px;
+  bottom: 3px;
+  background: white;
+  border-radius: 50%;
+  transition: 0.3s;
+}
+
+.setting-switch input:checked + .setting-slider {
+  background: var(--sage);
+}
+
+.setting-switch input:checked + .setting-slider::before {
+  transform: translateX(19px);
+}
+
+/* RELATED CELL HIGHLIGHTING */
+
+.related-cell {
+  background: #f0f2eb !important;
+  transition: background 0.15s ease;
+}
+
+.selected-cell {
+  background: #dce6d6 !important;
+}
+
+.same-number {
+  background: #cbdcc1 !important;
+}
+
+/* =================================
+   DARK MODE
+================================= */
+
+html[data-theme="dark"] {
+  --background: #171c19;
+  --white: #222a25;
+  --sage: #9aaf91;
+  --dark: #e5e9e2;
+  --muted: #a1aaa0;
+  --accent: #e9b982;
+}
+
+html[data-theme="dark"] body {
+  background: var(--background);
+  color: var(--dark);
+  transition: background 0.3s ease, color 0.3s ease;
+}
+
+/* HEADER */
+
+html[data-theme="dark"] .header {
+  background: #1c231f;
+  border-color: #343e36;
+}
+
+html[data-theme="dark"] .navigation a:first-child {
+  color: var(--dark);
+}
+
+html[data-theme="dark"] .header-actions button {
+  background: #2b352e;
+  color: var(--dark);
+}
+
+/* DASHBOARD */
+
+html[data-theme="dark"] .daily-card {
+  background: #29362d;
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .daily-card p {
+  color: #bac5b6;
+}
+
+html[data-theme="dark"] .badge {
+  background: #354638;
+  color: #c0d3b6;
+}
+
+html[data-theme="dark"] .sudoku-decoration {
+  background: #27312a;
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .mini-grid div {
+  border-color: #465248;
+}
+
+html[data-theme="dark"] .welcome-decoration {
+  color: #39483c;
+}
+
+/* DASHBOARD CARDS */
+
+html[data-theme="dark"] .stat-card,
+html[data-theme="dark"] .mode-card,
+html[data-theme="dark"] .continue-card,
+html[data-theme="dark"] .streak-card,
+html[data-theme="dark"] .activity-card,
+html[data-theme="dark"] .weekly-progress-card {
+  background: #222a25;
+  color: var(--dark);
+  box-shadow: none;
+  border: 1px solid #343e36;
+}
+
+html[data-theme="dark"] .stat-icon,
+html[data-theme="dark"] .mode-icon,
+html[data-theme="dark"] .continue-icon {
+  background: #354638;
+  color: #b5cba9;
+}
+
+html[data-theme="dark"] .progress-track,
+html[data-theme="dark"] .activity-bar-wrapper {
+  background: #354039;
+}
+
+html[data-theme="dark"] .day-empty {
+  background: #303a32;
+  border-color: #465248;
+}
+
+html[data-theme="dark"] .weekly-day-name {
+  color: #d5ddd3;
+}
+
+html[data-theme="dark"] .weekly-day-count {
+  background: #354638;
+  color: #c0d3b6;
+}
+
+html[data-theme="dark"] .weekly-progress-footer {
+  border-color: #39443c;
+}
+
+/* GAME PAGE */
+
+html[data-theme="dark"] .game-page {
+  background: var(--background);
+}
+
+html[data-theme="dark"] .game-info {
+  background: #222a25;
+  box-shadow: none;
+  border: 1px solid #39443c;
+}
+
+html[data-theme="dark"] .sudoku-board {
+  background: #222a25;
+  border-color: #82977a;
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .sudoku-cell {
+  background: #222a25;
+  color: #a9c39d;
+  border-color: #414c43;
+}
+
+html[data-theme="dark"] .fixed-cell {
+  background: #303a32;
+  color: #e5e9e2;
+}
+
+html[data-theme="dark"] .selected-cell {
+  background: #526b50 !important;
+  color: white;
+}
+
+html[data-theme="dark"] .related-cell {
+  background: #303c32 !important;
+}
+
+html[data-theme="dark"] .same-number {
+  background: #40563e !important;
+  color: white;
+}
+
+html[data-theme="dark"] .bottom-border,
+html[data-theme="dark"] .right-border {
+  border-color: #82977a;
+}
+
+/* NUMBER PAD */
+
+html[data-theme="dark"] .number-pad button {
+  background: #29332c;
+  color: #b5cba9;
+  box-shadow: none;
+  border: 1px solid #414c43;
+}
+
+html[data-theme="dark"] .number-pad button:hover {
+  background: #405440;
+}
+
+html[data-theme="dark"] .number-pad button.completed-number {
+  background: #526b50;
+  color: white;
+}
+
+/* GAME CONTROLS */
+
+html[data-theme="dark"] .game-controls button {
+  background: #29332c;
+  color: #e5e9e2;
+  border: 1px solid #414c43;
+}
+
+html[data-theme="dark"] .game-controls button:hover {
+  background: #405440;
+}
+
+html[data-theme="dark"] .game-controls button.active-control {
+  background: #526b50;
+  color: white;
+}
+
+/* GAME MODE SELECTOR */
+
+html[data-theme="dark"] .game-mode-selector button {
+  background: #29332c;
+  color: #c4d0c0;
+  border-color: #465248;
+}
+
+html[data-theme="dark"] .game-mode-selector button.active-mode {
+  background: #526b50;
+  color: white;
+  border-color: #526b50;
+}
+
+/* DIFFICULTY DROPDOWN */
+
+html[data-theme="dark"] .difficulty-trigger {
+  background: #303c32;
+  color: #e5e9e2;
+  border-color: #526b50;
+}
+
+html[data-theme="dark"] .difficulty-options {
+  background: #222a25;
+  border-color: #465248;
+}
+
+html[data-theme="dark"] .difficulty-options button {
+  color: #dce5d9;
+}
+
+html[data-theme="dark"] .difficulty-options button:hover,
+html[data-theme="dark"] .difficulty-options button.selected-difficulty {
+  background: #405440;
+  color: white;
+}
+
+/* DAILY INFORMATION */
+
+html[data-theme="dark"] .daily-info {
+  color: var(--dark);
+}
+
+/* SETTINGS PANEL */
+
+html[data-theme="dark"] .settings-panel {
+  background: #222a25;
+  border-color: #414c43;
+  color: var(--dark);
+}
+
+html[data-theme="dark"] .setting-option {
+  border-color: #414c43;
+}
+
+html[data-theme="dark"] .settings-close {
+  color: var(--dark);
+}
+
+/* GAME OVER AND VICTORY */
+
+html[data-theme="dark"] .game-over-message {
+  background: #492e2b;
+  color: #f0b6a9;
+}
+
+html[data-theme="dark"] .victory-message {
+  background: #304936;
+  border-color: #617e5d;
+  color: #e0efda;
+}
+
+html[data-theme="dark"] .victory-time {
+  background: #263a2c;
+}
+
+html[data-theme="dark"] .victory-time span,
+html[data-theme="dark"] .victory-time strong {
+  color: #e0efda;
+}
+
+/* GENERAL TRANSITION */
+
+html[data-theme="dark"] .dashboard,
+html[data-theme="dark"] .game-container,
+html[data-theme="dark"] .settings-panel {
+  transition: background 0.3s ease, color 0.3s ease;
+}
+
+/* MOBILE SUDOKU BOARD FIX */
+@media (max-width: 600px) {
+
+  .game-container {
+    width: 100%;
+    padding: 12px;
+    box-sizing: border-box;
+  }
+
+  .sudoku-board {
+    width: 100%;
+    max-width: 420px;
+    height: auto !important;
+    aspect-ratio: 1 / 1;
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    grid-template-rows: repeat(9, minmax(0, 1fr));
+    margin: 16px auto;
+    box-sizing: border-box;
+  }
+
+  .sudoku-cell {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    aspect-ratio: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    font-size: clamp(14px, 4vw, 20px);
+  }
+
+  /* Number pad */
+  .number-pad {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 3px;
+    box-sizing: border-box;
+  }
+
+  .number-pad button {
+    min-width: 0;
+    padding: 10px 0;
+    font-size: 16px;
+  }
+
+  /* Game controls */
+  .game-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .game-controls button {
+    max-width: 100%;
+  }
+}
+
+/* SUDOKU CELL NUMBER SIZE - ALL DEVICES */
+
+/* Laptop / Desktop */
+.sudoku-cell {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+/* Tablet */
+@media (max-width: 1024px) {
+  .sudoku-cell {
+    font-size: 23px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .sudoku-cell {
+    font-size: 21px;
+    font-weight: 600;
+  }
 }
