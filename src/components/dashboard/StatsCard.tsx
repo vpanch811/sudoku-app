@@ -1,27 +1,71 @@
-import { Flame, Gamepad2, Target } from "lucide-react";
+"use client";
 
-const stats = [
-  {
-    label: "Current Streak",
-    value: "5 Days",
-    icon: Flame,
-    detail: "Keep it going!"
-  },
-  {
-    label: "Games Played",
-    value: "24",
-    icon: Gamepad2,
-    detail: "You're improving!"
-  },
-  {
-    label: "Win Rate",
-    value: "92%",
-    icon: Target,
-    detail: "Great consistency!"
-  }
-];
+import { useEffect, useState } from "react";
+import { Flame, Gamepad2, Grid3X3 } from "lucide-react";
+
+type GameStats = {
+  gamesPlayed: number;
+  puzzlesCompleted: number;
+  currentStreak: number;
+};
+
+const emptyStats: GameStats = {
+  gamesPlayed: 0,
+  puzzlesCompleted: 0,
+  currentStreak: 0,
+};
 
 export default function StatsCard() {
+  const [stats, setStats] = useState<GameStats>(emptyStats);
+
+  useEffect(() => {
+    function loadStats() {
+      try {
+        const saved = localStorage.getItem("sudokuStats");
+
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          setStats({
+            ...emptyStats,
+            ...parsed,
+          });
+        } else {
+          setStats(emptyStats);
+        }
+      } catch {
+        setStats(emptyStats);
+      }
+    }
+
+    loadStats();
+    window.addEventListener("focus", loadStats);
+
+    return () => {
+      window.removeEventListener("focus", loadStats);
+    };
+  }, []);
+
+  const statsCards = [
+    {
+      label: "Games Played",
+      value: stats.gamesPlayed,
+      icon: Gamepad2,
+      detail: "Every game counts!",
+    },
+    {
+      label: "Boards Completed",
+      value: stats.puzzlesCompleted,
+      icon: Grid3X3,
+      detail: "Keep solving!",
+    },
+    {
+      label: "Current Streak",
+      value: `${stats.currentStreak} Days`,
+      icon: Flame,
+      detail: "Keep it going!",
+    },
+  ];
+
   return (
     <section className="stats-section">
       <div className="section-heading">
@@ -30,7 +74,7 @@ export default function StatsCard() {
       </div>
 
       <div className="modes-grid">
-        {stats.map((stat) => {
+        {statsCards.map((stat) => {
           const Icon = stat.icon;
 
           return (

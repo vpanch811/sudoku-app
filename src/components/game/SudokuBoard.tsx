@@ -549,6 +549,27 @@ export default function SudokuBoard() {
     dailyDate,
   ]);
 
+  // HANDLE GAME MODE REQUEST FROM DASHBOARD
+  useEffect(() => {
+    if (!isGameLoaded) return;
+
+    const requestedMode = localStorage.getItem(
+      "sudokuRequestedMode"
+    );
+
+    if (!requestedMode) return;
+
+    localStorage.removeItem("sudokuRequestedMode");
+
+    if (requestedMode === "Daily Challenge") {
+      startDailyChallenge();
+    } else if (
+      requestedMode === "Classic" ||
+      requestedMode === "Time Attack"
+    ) {
+      startNormalGame(requestedMode);
+    }
+  }, [isGameLoaded]);
   // TIMER
   useEffect(() => {
     if (!isGameLoaded || gameOver || isWon) return;
