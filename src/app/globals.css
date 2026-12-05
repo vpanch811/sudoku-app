@@ -104,10 +104,6 @@ button {
   font-weight: 600;
 }
 
-.welcome h1 span {
-  color: var(--sage);
-}
-
 .welcome-subtitle {
   color: var(--muted);
   margin-top: 10px;

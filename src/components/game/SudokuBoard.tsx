@@ -775,6 +775,34 @@ export default function SudokuBoard() {
 
     if (alreadyCompleted) return;
 
+    // RECORD WEEKLY ACTIVITY
+    const activityDate = new Date();
+    const activityKey = [
+      activityDate.getFullYear(),
+      String(activityDate.getMonth() + 1).padStart(2, "0"),
+      String(activityDate.getDate()).padStart(2, "0"),
+    ].join("-");
+
+    try {
+      const savedActivity = localStorage.getItem(
+        "sudokuWeeklyActivity"
+      );
+
+      const weeklyActivity = savedActivity
+        ? JSON.parse(savedActivity)
+        : {};
+
+      weeklyActivity[activityKey] =
+        (weeklyActivity[activityKey] || 0) + 1;
+
+      localStorage.setItem(
+        "sudokuWeeklyActivity",
+        JSON.stringify(weeklyActivity)
+      );
+    } catch {
+      console.error("Could not save weekly activity");
+    }
+
     const updatedStats: GameStats = {
       ...stats,
 

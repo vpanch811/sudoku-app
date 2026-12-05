@@ -13,8 +13,10 @@ export default function Welcome() {
         setGreeting("Good morning");
       } else if (hour >= 12 && hour < 17) {
         setGreeting("Good afternoon");
-      } else {
+      } else if (hour >= 17 && hour < 22) {
         setGreeting("Good evening");
+      } else {
+        setGreeting("Hello Moonchild");
       }
     }
 
@@ -31,7 +33,7 @@ export default function Welcome() {
         <p className="eyebrow">YOUR DAILY MOMENT OF CALM</p>
 
         <h1>
-          {greeting}, <span>Player!</span>
+          {greeting}
         </h1>
 
         <p className="welcome-subtitle">
