@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useAuth } from "@/components/AuthContext";
 
 export default function Welcome() {
   const [greeting, setGreeting] = useState("Hello");
+  const { displayName } = useAuth();
 
   useEffect(() => {
     function updateGreeting() {
@@ -34,10 +36,11 @@ export default function Welcome() {
 
         <h1>
           {greeting}
+          {displayName ? `, ${displayName}` : ""}
         </h1>
 
         <p className="welcome-subtitle">
-          A little focus goes a long way. Ready for today's puzzle?
+          A little focus goes a long way. Ready for today&apos;s puzzle?
         </p>
       </div>
 

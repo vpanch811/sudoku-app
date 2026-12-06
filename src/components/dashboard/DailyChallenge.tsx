@@ -1,7 +1,18 @@
-import { ArrowUpRight, Clock3, Trophy } from "lucide-react";
-import Link from "next/link";
+"use client";
+
+import { ArrowUpRight, Trophy } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { requestMode } from "@/lib/gameStorage";
 
 export default function DailyChallenge() {
+  const router = useRouter();
+
+  function playToday() {
+    // Previously this just opened /game, which showed whatever game was last open
+    requestMode("Daily Challenge");
+    router.push("/game");
+  }
+
   return (
     <section className="daily-card" id="daily">
       <div className="daily-content">
@@ -9,18 +20,17 @@ export default function DailyChallenge() {
 
         <h2>Your daily dose of brain training.</h2>
 
-        <p>
-          One puzzle. A fresh start. Make today count.
-        </p>
+        <p>One puzzle. A fresh start. Make today count.</p>
 
         <div className="challenge-info">
-          {/* <span><Clock3 size={16} /> 10–15 min</span> */}
-          <span><Trophy size={20} /> Medium</span>
+          <span>
+            <Trophy size={20} /> Medium
+          </span>
         </div>
 
-        <Link href= "/game" className="play-button">
-          Play Today's Puzzle <ArrowUpRight size={18} />
-        </Link>
+        <button type="button" className="play-button" onClick={playToday}>
+          Play Today&apos;s Puzzle <ArrowUpRight size={18} />
+        </button>
       </div>
 
       <div className="sudoku-decoration">

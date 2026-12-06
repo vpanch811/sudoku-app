@@ -3,16 +3,22 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Play, Clock3, Grid3X3 } from "lucide-react";
+import {
+  STORAGE_EVENT,
+  SYNCED_EVENT,
+  getContinueGame,
+  requestMode,
+  type SavedGame,
+} from "@/lib/gameStorage";
 
-type SavedGame = {
-  board: number[][];
-  initialPuzzle: number[][];
-  seconds: number;
-  difficulty: string;
-  gameMode: string;
-  isWon: boolean;
-  gameOver: boolean;
-};
+function formatTime(seconds: number) {
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = seconds % 60;
+
+  return `${String(minutes).padStart(2, "0")}:${String(
+    remainingSeconds
+  ).padStart(2, "0")}`;
+}
 
 export default function ContinuePlaying() {
   const router = useRouter();
@@ -22,85 +28,65 @@ export default function ContinuePlaying() {
 
   useEffect(() => {
     function loadGame() {
-      try {
-        const saved = localStorage.getItem("sudokuCurrentGame");
-
-        if (!saved) {
-          setGame(null);
-          setLoaded(true);
-          return;
-        }
-
-        const parsed: SavedGame = JSON.parse(saved);
-
-        if (
-          !Array.isArray(parsed.board) ||
-          !Array.isArray(parsed.initialPuzzle) ||
-          parsed.board.length !== 9 ||
-          parsed.initialPuzzle.length !== 9
-        ) {
-          setGame(null);
-          setLoaded(true);
-          return;
-        }
-
-        setGame(parsed);
-      } catch {
-        setGame(null);
-      }
-
+      setGame(getContinueGame());
       setLoaded(true);
     }
 
     loadGame();
 
     window.addEventListener("focus", loadGame);
+    window.addEventListener("pageshow", loadGame);
+    window.addEventListener(SYNCED_EVENT, loadGame);
+    window.addEventListener(STORAGE_EVENT, loadGame);
 
     return () => {
       window.removeEventListener("focus", loadGame);
+      window.removeEventListener("pageshow", loadGame);
+      window.removeEventListener(SYNCED_EVENT, loadGame);
+      window.removeEventListener(STORAGE_EVENT, loadGame);
     };
   }, []);
-
-  function formatTime(seconds: number) {
-    const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = seconds % 60;
-
-    return `${String(minutes).padStart(2, "0")}:${String(
-      remainingSeconds
-    ).padStart(2, "0")}`;
-  }
 
   const totalCells = game
     ? game.initialPuzzle.flat().filter((cell) => cell === 0).length
     : 0;
 
   const filledCells = game
-    ? game.board.reduce((count, row, rowIndex) => {
-        return (
+    ? game.board.reduce(
+        (count, row, rowIndex) =>
           count +
           row.filter(
             (cell, colIndex) =>
-              game.initialPuzzle[rowIndex][colIndex] === 0 &&
-              cell !== 0
-          ).length
-        );
-      }, 0)
+              game.initialPuzzle[rowIndex][colIndex] === 0 && cell !== 0
+          ).length,
+        0
+      )
     : 0;
 
   const progress =
-    totalCells > 0
-      ? Math.round((filledCells / totalCells) * 100)
-      : 0;
-
-  const isPlayable = game && !game.isWon && !game.gameOver;
+    totalCells > 0 ? Math.round((filledCells / totalCells) * 100) : 0;
 
   const handleContinue = () => {
+    // Open exactly the game shown on this card, not whichever mode was last opened
+    requestMode(game ? game.gameMode : "Classic");
     router.push("/game");
   };
 
   if (!loaded) {
     return null;
   }
+
+  const title = game
+    ? game.gameMode === "Daily Challenge"
+      ? "Daily Challenge"
+      : `${game.gameMode} Sudoku`
+    : "Classic Sudoku";
+
+  const clock = game
+    ? game.gameMode === "Time Attack"
+      ? `${formatTime(game.timeLeft)} left`
+      : formatTime(game.seconds)
+    : "00:00";
 
   return (
     <section className="continue-section">
@@ -116,48 +102,33 @@ export default function ContinuePlaying() {
 
         <div className="continue-info">
           <span className="continue-label">
-            {isPlayable ? "YOUR LAST GAME" : "READY TO PLAY?"}
+            {game ? "YOUR LAST GAME" : "READY TO PLAY?"}
           </span>
 
-          <h3>
-            {isPlayable
-              ? `${game.gameMode} Sudoku`
-              : "Classic Sudoku"}
-          </h3>
+          <h3>{title}</h3>
 
           <div className="continue-details">
-            <span>
-              {isPlayable ? game.difficulty : "Medium"}
-            </span>
+            <span>{game ? game.difficulty : "Medium"}</span>
 
             <span>
               <Clock3 size={14} />
-              {isPlayable
-                ? formatTime(game.seconds)
-                : "00:00"}
+              {clock}
             </span>
 
-            <span>
-              {isPlayable ? `${progress}% completed` : "New game"}
-            </span>
+            <span>{game ? `${progress}% completed` : "New game"}</span>
           </div>
 
           <div className="progress-track">
             <div
               className="progress-fill"
-              style={{
-                width: `${isPlayable ? progress : 0}%`,
-              }}
+              style={{ width: `${game ? progress : 0}%` }}
             />
           </div>
         </div>
 
-        <button
-          className="continue-button"
-          onClick={handleContinue}
-        >
+        <button className="continue-button" onClick={handleContinue}>
           <Play size={16} fill="currentColor" />
-          {isPlayable ? "Continue" : "Play Now"}
+          {game ? "Continue" : "Play Now"}
         </button>
       </div>
     </section>

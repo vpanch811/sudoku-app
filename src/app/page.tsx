@@ -4,7 +4,6 @@ import DailyChallenge from "@/components/dashboard/DailyChallenge";
 import StatsCard from "@/components/dashboard/StatsCard";
 import GameModes from "@/components/dashboard/GameModes";
 import ContinuePlaying from "@/components/dashboard/ContinuePlaying";
-import StreakCalendar from "@/components/dashboard/StreakCalendar";
 
 export default function Home() {
   return (
@@ -14,7 +13,6 @@ export default function Home() {
         <Welcome />
         <DailyChallenge />
         <ContinuePlaying />
-        <StreakCalendar />
         <GameModes />
         <StatsCard />
       </div>

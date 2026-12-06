@@ -1,11 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Grid3X3, Settings, UserRound, X } from "lucide-react";
 import { useSettings } from "@/components/SettingsContext";
+import { useAuth } from "@/components/AuthContext";
+import AuthPanel from "@/components/dashboard/AuthPanel";
 
 export default function Header() {
   const [showSettings, setShowSettings] = useState(false);
+  const [showAuth, setShowAuth] = useState(false);
+  const { user } = useAuth();
 
   const {
     darkMode,
@@ -22,7 +27,7 @@ export default function Header() {
       </div>
 
       <nav className="navigation">
-        <a href="/">Home</a>
+        <Link href="/">Home</Link>
         <a href="#daily">Daily Challenge</a>
         <a href="#modes">Game Modes</a>
       </nav>
@@ -30,15 +35,27 @@ export default function Header() {
       <div className="header-actions">
         <button
           aria-label="Settings"
-          onClick={() => setShowSettings((previous) => !previous)}
+          onClick={() => {
+            setShowSettings((previous) => !previous);
+            setShowAuth(false);
+          }}
         >
           {showSettings ? <X size={20} /> : <Settings size={20} />}
         </button>
 
-        <button aria-label="Profile">
-          <UserRound size={20} />
+        <button
+          aria-label="Profile"
+          className={user ? "profile-signed-in" : ""}
+          onClick={() => {
+            setShowAuth((previous) => !previous);
+            setShowSettings(false);
+          }}
+        >
+          {showAuth ? <X size={20} /> : <UserRound size={20} />}
         </button>
       </div>
+
+      {showAuth && <AuthPanel onClose={() => setShowAuth(false)} />}
 
       {showSettings && (
         <div className="settings-panel">

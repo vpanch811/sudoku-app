@@ -2,8 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { Grid3X3, CalendarDays, Timer } from "lucide-react";
+import { requestMode, type GameMode } from "@/lib/gameStorage";
 
-const modes = [
+const modes: {
+  title: string;
+  description: string;
+  icon: typeof Grid3X3;
+  mode: GameMode;
+}[] = [
   {
     title: "Classic Sudoku",
     description: "Play at your own pace.",
@@ -27,8 +33,8 @@ const modes = [
 export default function GameModes() {
   const router = useRouter();
 
-  function handleModeClick(mode: string) {
-    localStorage.setItem("sudokuRequestedMode", mode);
+  function handleModeClick(mode: GameMode) {
+    requestMode(mode);
     router.push("/game");
   }
 

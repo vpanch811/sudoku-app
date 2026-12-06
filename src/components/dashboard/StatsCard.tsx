@@ -2,48 +2,36 @@
 
 import { useEffect, useState } from "react";
 import { Flame, Gamepad2, Grid3X3 } from "lucide-react";
-
-type GameStats = {
-  gamesPlayed: number;
-  puzzlesCompleted: number;
-  currentStreak: number;
-};
-
-const emptyStats: GameStats = {
-  gamesPlayed: 0,
-  puzzlesCompleted: 0,
-  currentStreak: 0,
-};
+import {
+  SYNCED_EVENT,
+  effectiveStreak,
+  emptyStats,
+  loadStats,
+  type GameStats,
+} from "@/lib/gameStorage";
 
 export default function StatsCard() {
   const [stats, setStats] = useState<GameStats>(emptyStats);
 
   useEffect(() => {
-    function loadStats() {
-      try {
-        const saved = localStorage.getItem("sudokuStats");
-
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          setStats({
-            ...emptyStats,
-            ...parsed,
-          });
-        } else {
-          setStats(emptyStats);
-        }
-      } catch {
-        setStats(emptyStats);
-      }
+    function loadStatsFromStorage() {
+      setStats(loadStats());
     }
 
-    loadStats();
-    window.addEventListener("focus", loadStats);
+    loadStatsFromStorage();
+
+    window.addEventListener("focus", loadStatsFromStorage);
+    window.addEventListener("pageshow", loadStatsFromStorage);
+    window.addEventListener(SYNCED_EVENT, loadStatsFromStorage);
 
     return () => {
-      window.removeEventListener("focus", loadStats);
+      window.removeEventListener("focus", loadStatsFromStorage);
+      window.removeEventListener("pageshow", loadStatsFromStorage);
+      window.removeEventListener(SYNCED_EVENT, loadStatsFromStorage);
     };
   }, []);
+
+  const streak = effectiveStreak(stats);
 
   const statsCards = [
     {
@@ -60,7 +48,7 @@ export default function StatsCard() {
     },
     {
       label: "Current Streak",
-      value: `${stats.currentStreak} Days`,
+      value: `${streak} ${streak === 1 ? "Day" : "Days"}`,
       icon: Flame,
       detail: "Keep it going!",
     },
