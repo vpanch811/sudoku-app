@@ -56,7 +56,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await pushAll(supabase, current.id);
       setSyncStatus("saved");
     } catch (error) {
-      console.error("Could not save progress to Supabase", error);
+      console.error(
+        "Could not load progress from Supabase:",
+        (error as { message?: string }).message ?? error
+      );
       setSyncStatus("error");
     }
   }, []);
@@ -76,7 +79,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await pushAll(supabase, nextUser.id);
         setSyncStatus("saved");
       } catch (error) {
-        console.error("Could not load progress from Supabase", error);
+        console.error(
+            "Could not load progress from Supabase:",
+            (error as { message?: string }).message ?? error
+        );
         setSyncStatus("error");
       }
     },
