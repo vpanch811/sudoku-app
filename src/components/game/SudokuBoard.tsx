@@ -59,7 +59,33 @@ const TIME_ATTACK_SECONDS = 300;
 
 const copyGrid = (grid: SudokuGrid): SudokuGrid =>
   grid.map((row) => [...row]);
+// REMOVE A PLACED NUMBER FROM THE NOTES OF ITS ROW, COLUMN AND BOX
+function removeFromPeerNotes(
+  notes: Record<string, number[]>,
+  row: number,
+  col: number,
+  digit: number
+): Record<string, number[]> {
+  const next = { ...notes };
 
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) {
+      const sameBox =
+        Math.floor(r / 3) === Math.floor(row / 3) &&
+        Math.floor(c / 3) === Math.floor(col / 3);
+
+      if (r === row || c === col || sameBox) {
+        const key = `${r}-${c}`;
+
+        if (next[key]?.includes(digit)) {
+          next[key] = next[key].filter((n) => n !== digit);
+        }
+      }
+    }
+  }
+
+  return next;
+}
 // MAIN COMPONENT
 export default function SudokuBoard() {
   // GAME SETTINGS
@@ -479,14 +505,16 @@ export default function SudokuBoard() {
 
     // NOTES MODE
     if (notesMode) {
-      const existingNotes = notes[key] || [];
+            setNotes((prev) => {
+              const existingNotes = prev[key] || [];
 
-      setNotes((prev) => ({
-        ...prev,
-        [key]: existingNotes.includes(number)
-          ? existingNotes.filter((n) => n !== number)
-          : [...existingNotes, number],
-      }));
+              return {
+                ...prev,
+                [key]: existingNotes.includes(number)
+                  ? existingNotes.filter((n) => n !== number)
+                  : [...existingNotes, number],
+              };
+            });
 
       lastMoveRef.current = Date.now();
       return;
@@ -500,7 +528,12 @@ export default function SudokuBoard() {
     updatedBoard[row][col] = number;
     setBoard(updatedBoard);
 
-    setNotes((prev) => ({ ...prev, [key]: [] }));
+    // a correct number also disappears from the notes in its row, column and box
+    setNotes((prev) =>
+      number === solution[row][col]
+        ? removeFromPeerNotes({ ...prev, [key]: [] }, row, col, number)
+        : { ...prev, [key]: [] }
+    );
 
     // CHECK MISTAKES
     if (number !== solution[row][col]) {
@@ -559,7 +592,9 @@ export default function SudokuBoard() {
     updatedBoard[row][col] = solution[row][col];
     setBoard(updatedBoard);
 
-    setNotes((prev) => ({ ...prev, [key]: [] }));
+    setNotes((prev) =>
+      removeFromPeerNotes({ ...prev, [key]: [] }, row, col, solution[row][col])
+    );
     setWrongCells((prev) => prev.filter((cell) => cell !== key));
     setHintsUsed((prev) => prev + 1);
 
@@ -571,7 +606,7 @@ export default function SudokuBoard() {
 
     // skip touch devices (phones/tablets)
     if (!window.matchMedia("(pointer: fine)").matches) return;
-
+    
     function handleKeyDown(event: KeyboardEvent) {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
 
